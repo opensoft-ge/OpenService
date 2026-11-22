@@ -1,5 +1,7 @@
 # Assigned staff reviews
 
+Reviewers can also [schedule time-bounded approval coverage](approval-coverage.md) for leave.
+
 A pending review can be delegated by its assigned reviewer or an administrator through the review form or delegate API. The replacement must be active, eligible, able to see the current proposal, different from the requester/current reviewer, and not already reviewing that proposal. The original requester and record revision remain bound; delegation is audited. See [platform expansion](platform-expansion-2026-11-16.md).
 
 OpenService records separate review evidence for a proposed state change and can enforce a configured minimum number of current peer approvals before entering a state. Decisions do not automatically execute actions. Automatic in-app assignment notices and individual delegation are implemented. Email/push delivery, timed delegation, mandatory named responses and deadlines remain OS-PARITY-02 follow-ups. This is an original local contract, not a replica of ServiceNow endpoints.

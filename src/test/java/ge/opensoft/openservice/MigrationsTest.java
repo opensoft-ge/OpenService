@@ -20,6 +20,40 @@ class MigrationsTest {
     }
 
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void leaveCoveragePreservesPendingReviewsAcrossUpgrade(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String record,approval;
+        try(var db=new Store(env).open()){
+            var admin=ApprovalTest.as(db,"admin");
+            for(String user:List.of("CoverOwner","CoverDeputy"))
+                Service.createAccount(db,Values.map("name",user,"role","agent","password",WorkflowSupport.PASSWORD));
+            record=PlatformFoundationTest.record(db,"incident","Upgrade pending review");
+            approval=Approvals.request(db,"incident",record,admin,ApprovalAcceptance.proposal("CoverOwner")).get("approval_id").toString();
+            db.update("DROP TABLE os_approval_cover");
+            db.update("DROP INDEX os_covered_decisions");
+            db.update("ALTER TABLE os_approval DROP COLUMN covered_for");
+            db.update("ALTER TABLE os_approval DROP COLUMN cover_id");
+            db.update("DELETE FROM os_migration WHERE version=108");
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            var owner=ApprovalTest.as(db,"CoverOwner");
+            assertEquals("",db.one("SELECT cover_id FROM os_approval WHERE approval_id=?",approval).get("cover_id"));
+            ApprovalCoverage.change(db,owner,ApprovalCoverageAcceptance.window("CoverDeputy","incident",ApprovalCoverageAcceptance.TODAY,ApprovalCoverageAcceptance.TODAY));
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            var deputy=ApprovalTest.as(db,"CoverDeputy");
+            var decision=Approvals.decide(db,"incident",record,approval,deputy,Values.map("decision","rejected","comment","Missing evidence"));
+            assertEquals("CoverOwner",decision.get("covered_for"));
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            assertEquals("rejected",db.one("SELECT status FROM os_approval WHERE approval_id=?",approval).get("status"));
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void existingDeclarationAcquiresBriefingsAfterUpgrade(boolean postgres) throws Exception {
         var env=configuration(postgres);
         String incident;
@@ -31,7 +65,7 @@ class MigrationsTest {
             MajorIncidents.command(db,incident,Values.map("operation","accept","revision",1,"record_revision",1,
                     "reason","Confirmed","impact","Branches offline","commander","admin"));
             dropBriefings(db);
-            db.update("DELETE FROM os_migration WHERE version=107");
+            db.update("DELETE FROM os_migration WHERE version>=107");
             db.connection.commit();
         }
         try(var db=new Store(env).open()){

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}">
+<main class="platform-page">
+  <a href="/account/approvals">My approvals</a>
+  <section class="page-heading"><div><h1>Approval coverage</h1><p>Choose who can review work assigned to you while you are away. Dates use UTC.</p></div></section>
+  <section class="panel retention-panel"><h2>Schedule coverage</h2>
+    <form class="record-form" method="post" action="/account/approval-coverage">
+      <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="schedule">
+      <label>Substitute username<input name="deputy" maxlength="80" required></label>
+      <label>Record type<select name="table"><option th:each="name : ${coverage.tables}" th:value="${name}" th:text="${name}"></option></select></label>
+      <label>Start date<input type="date" name="starts" th:value="${coverage.today}" required></label>
+      <label>Last date<input type="date" name="ends" th:min="${coverage.today}" required></label>
+      <button class="button primary">Schedule coverage</button>
+    </form>
+  </section>
+  <section class="panel retention-panel"><h2>Coverage windows</h2>
+    <p th:if="${coverage.windows.isEmpty()}">You have no coverage arrangements.</p>
+    <article th:each="window : ${coverage.windows}">
+      <h3 th:text="|${window.deputy_name} covers ${window.principal_name}|"></h3>
+      <p th:text="|${window.record_table} · ${window.starts} to ${window.ends} UTC · ${window.status}|"></p>
+      <form th:if="${window.principal==coverage.viewer and #lists.contains({'active','scheduled','invalidated'},window.status)}" method="post" action="/account/approval-coverage">
+        <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="revoke"><input type="hidden" name="id" th:value="${window.id}">
+        <button class="button">Revoke coverage</button>
+      </form>
+    </article>
+  </section>
+  <section class="panel retention-panel"><h2>Reviews you cover</h2>
+    <p th:if="${coverage.reviews.isEmpty()}">No pending reviews are available to you on this page.</p>
+    <article th:each="review : ${coverage.reviews}">
+      <h3><a th:href="@{/record/{table}/{id}/approvals(table=${review.table},id=${review.record_id})}" th:text="|${review.number} · ${review.table}|"></a></h3>
+      <p th:text="|For ${review.approver_name} · Requested by ${review.requester_name} · Proposed state ${review.target_state}|"></p>
+      <p th:text="${review.reason}"></p>
+      <form class="record-form" method="post" th:action="@{/record/{table}/{id}/approvals/{approval}/decision(table=${review.table},id=${review.record_id},approval=${review.approval_id})}">
+        <input type="hidden" name="csrf" th:value="${csrf}">
+        <label>Decision<select name="decision"><option value="approved">Approve</option><option value="rejected">Reject</option></select></label>
+        <label>Review comment (required for rejection)<textarea name="comment" maxlength="2000"></textarea></label>
+        <label th:if="${review.requires_reauthentication}">Confirm current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+        <button class="button primary" th:text="|Decide for ${review.approver_name}|"></button>
+      </form>
+    </article>
+    <a th:if="${!coverage.next_before.isEmpty()}" th:href="@{/account/approval-coverage(before=${coverage.next_before})}">Older covered reviews</a>
+  </section>
+  <section class="panel retention-panel" th:if="${!coverage.decisions.isEmpty()}">
+    <h2>Recent decisions under coverage</h2>
+    <article th:each="decision : ${coverage.decisions}">
+      <p><a th:href="@{/record/{table}/{id}/approvals(table=${decision.record_table},id=${decision.record_id})}"
+          th:text="|${decision.approver_name} ${decision.status} for ${decision.covered_for}|"></a>
+        · <time th:text="|${decision.decided_at} UTC|"></time></p>
+    </article>
+  </section>
+</main></html>

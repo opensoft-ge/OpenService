@@ -374,8 +374,9 @@ final class Approvals {
                         id,
                         approval);
         if (row == null) throw new Failure(404, "Approval not found");
+        Map<String,Object> coverage = null;
         if (!row.get("approver_id").equals(actor.get("user_id")))
-            throw new Failure(403, "Only the assigned reviewer can decide");
+            coverage = ApprovalCoverage.authorize(db,table,row,item,definition);
         var value = object(body);
         if (!value.keySet().equals(Set.of("decision", "comment"))
                 || !Set.of("approved", "rejected")
@@ -389,6 +390,12 @@ final class Approvals {
         eligible(db, table, item, definition, row.get("target_state").toString());
         GroupApprovals.review(db,item,definition,row);
         if(requiresReauthentication(definition,row.get("target_state").toString()) && !verified)throw new Failure(400,"Confirm your current password for this decision");
+        if (coverage != null) {
+            db.update("UPDATE os_approval SET covered_for=approver_name,cover_id=?,approver_id=?,approver_name=? WHERE approval_id=?",
+                    coverage.get("id"),actor.get("user_id"),actor.get("name"),approval);
+            Service.audit(db,item,actor.get("name").toString(),"approval.covered",
+                    map("approval_id",approval,"coverage_id",coverage.get("id"),"principal",row.get("approver_id"),"deputy",actor.get("user_id")));
+        }
         db.update(
                 "UPDATE os_approval SET status=?,comment=?,decided_at=?,decision_revision=? WHERE"
                         + " approval_id=?",

@@ -8,6 +8,7 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class PostgresWorkflowTest extends WorkflowSupport {
+    @org.junit.jupiter.api.Test void timedApprovalCoverage() throws Exception { ApprovalCoverageAcceptance.run(this); }
     @org.junit.jupiter.api.Test void stakeholderBriefings() throws Exception { BriefingAcceptance.run(this); }
     @org.junit.jupiter.api.Test void investigationReadingDoesNotLockRelatedRecords() throws Exception {
         String incident=add("incident").get("sys_id").toString(),problem=add("problem").get("sys_id").toString();

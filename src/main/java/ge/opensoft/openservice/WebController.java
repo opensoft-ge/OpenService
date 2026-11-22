@@ -2389,6 +2389,27 @@ public class WebController {
                     ? json(map("result", map("removed", true)), 200)
                     : redirect("/admin/password-exclusions");
         }
+        if (Set.of("/account/approval-coverage","/api/openservice/me/approval-coverage").contains(path)) {
+            method(method,"GET","POST");
+            c.uniqueQuery();
+            boolean api=path.startsWith("/api/");
+            EnterpriseData.lock(c.db);
+            Authentication.requireCurrent(c.db,c.user);
+            if (method.equals("POST")) {
+                c.noQuery();
+                Object payload;
+                if (api) payload=body(c);
+                else {
+                    var form=new LinkedHashMap<String,Object>(c.arguments());
+                    form.remove("csrf");
+                    payload=form;
+                }
+                var result=ApprovalCoverage.change(c.db,c.user,payload);
+                return api ? json(map("result",result),200) : redirect(path);
+            }
+            var result=ApprovalCoverage.page(c.db,c.arguments());
+            return api ? json(map("result",result),200) : view(c,"approval-coverage",map("table","my-approvals","coverage",result));
+        }
         if (Set.of("/account/approvals", "/api/openservice/me/approvals").contains(path)) {
             method(method, "GET");
             c.uniqueQuery();

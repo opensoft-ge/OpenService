@@ -1,10 +1,16 @@
 # ServiceNow compatibility ledger
 
+## Dated approval coverage, 22 November 2026
+
+**OS-ITSM-APR-03**, OS-PARITY-02 and OS-PARITY-08, extends individual reassignment with a leave period, record-type scope, a personal queue, current-authority checks and attributable substitute decisions. The [operator guide](approval-coverage.md) follows a single catalog order through the review and native fulfillment gate. This closes the dated internal peer-review journey. Request Management retains its existing product-area score.
+
+The Brazil review also covered granular delegation rules, administrator-created delegations, catalog fulfillment, approval history and conversational approvals. **OS-ITSM-APR-04** tracks conditional coverage and permission-checked previews. Conversational approvals still need their own authorization and confirmation evidence. The next research focus is catalog item draft, publication and rollback. [Rule definition](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-rules.html) · [Administrator delegation](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-admin.html) · [Conversational approvals](https://www.servicenow.com/docs/r/employee-service-management/employee-experience-foundation/manage-approvals-with-approvals-agent.html)
+
 ## Major incident stakeholder briefings, 22 November 2026
 
 **OS-ITSM-MIM-COM-01** advances OS-PARITY-02, core IT service management. The former workbench supported publication to staff who opened the incident. The new [briefing workflow](major-incident-briefings.md) adds recurring and one-time schedules, due reminders, command handoff, snooze and cancellation, audience-scoped delivery history, and automatic stop at restoration. This credits the internal named-staff journey. Major Incident Management remains partial.
 
-**OS-ITSM-MIM-COM-02** (reusable plans and dynamic recipient lists) and **OS-ITSM-MIM-COM-03** (external channels with delivery recovery) remain open. The current Brazil discovery also checked workspace release notes, contact responsibilities, and assisted message drafting. The next research focus is request approval delegation and incident closure policies. [Communication plans](https://www.servicenow.com/docs/r/it-service-management/service-operations-workspace/configure-comm-plan-mim-sow.html) · [Contact definitions](https://www.servicenow.com/docs/r/servicenow-platform/task-communications-management/create-comm-contact-definition.html) · [Workspace release notes](https://www.servicenow.com/docs/r/store-release-notes/store-rn-itsm-service-ops-workspace-apps.html)
+**OS-ITSM-MIM-COM-02** (reusable plans and dynamic recipient lists) and **OS-ITSM-MIM-COM-03** (external channels with delivery recovery) remain open. The current Brazil discovery also checked workspace release notes, contact responsibilities, and assisted message drafting. OS-ITSM-APR-03 records the subsequent approval delegation review. Incident closure policies remain a follow-up. [Communication plans](https://www.servicenow.com/docs/r/it-service-management/service-operations-workspace/configure-comm-plan-mim-sow.html) · [Contact definitions](https://www.servicenow.com/docs/r/servicenow-platform/task-communications-management/create-comm-contact-definition.html) · [Workspace release notes](https://www.servicenow.com/docs/r/store-release-notes/store-rn-itsm-service-ops-workspace-apps.html)
 
 ## Related standard incidents, 22 November 2026
 

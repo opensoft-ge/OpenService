@@ -1,10 +1,16 @@
 # OpenService adoption roadmap and build order
 
+## Approval coverage, 22 November 2026
+
+**OS-ITSM-APR-03** delivers the dated, noncascading approval workflow previously tracked under OS-PARITY-02/08. The desk can fulfill an employee's catalog request after an eligible substitute decides for an absent reviewer. Both participants can inspect the outcome after the window ends. [Workflow and scope](approval-coverage.md)
+
+**OS-ITSM-APR-04**, open, extends the same workflow to conditional coverage on selected records. A reviewer should be able to delegate routine purchases for one department while retaining high-value reviews. This depends on a validated condition evaluator and a preview that respects both users' record permissions. Administrative scheduling for another user and assignment delegation are separate gaps. Another core candidate is isolating catalog item drafts from published versions so that editing a live form cannot interrupt ordering. Follow-up incident auto-closure remains on the incident lifecycle roadmap.
+
 ## Major incident communications, 22 November 2026
 
 OS-ITSM-MIM-COM-01 connects a declared outage to a named audience, a scheduled commander reminder and a permission-checked inbox delivery. Restoration stops the schedule. The runbook describes the [operator and recipient journeys](major-incident-briefings.md).
 
-The review also identified two separate gaps. **OS-ITSM-MIM-COM-02** needs reusable plans and role- or group-based recipient lists. An administrator should be able to apply the same plan to two incidents, then change group membership and verify the next send. **OS-ITSM-MIM-COM-03** needs channel-specific delivery and recovery. A commander should be able to see which email failed and retry that recipient without resending successful deliveries. The first depends on a versioned definition and group authority. The second depends on a recipient address, an authorized outbound channel and delivery receipts. Next core candidates are resolution-to-closure policy for ordinary incidents and approval substitutions for catalog requests.
+The review also identified two separate gaps. **OS-ITSM-MIM-COM-02** needs reusable plans and role- or group-based recipient lists. An administrator should be able to apply the same plan to two incidents, then change group membership and verify the next send. **OS-ITSM-MIM-COM-03** needs channel-specific delivery and recovery. A commander should be able to see which email failed and retry that recipient without resending successful deliveries. The first depends on a versioned definition and group authority. The second depends on a recipient address, an authorized outbound channel and delivery receipts. Resolution-to-closure policy remains open for ordinary incidents. OS-ITSM-APR-03 now covers substitutions for catalog request approvals.
 
 ## Linked incident response, 22 November 2026
 

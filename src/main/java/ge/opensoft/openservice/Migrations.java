@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 107;
+    static final int VERSION = 108;
 
     private Migrations() {}
 
@@ -257,7 +257,9 @@ final class Migrations {
                             + " NULL,reason TEXT NOT NULL,comment TEXT NOT NULL,created_at"
                             + " VARCHAR(40) NOT NULL,decided_at VARCHAR(40) NOT"
                             + " NULL,decision_revision BIGINT NOT NULL)");
-            db.update("INSERT INTO os_approval_next SELECT * FROM os_approval ORDER BY sequence");
+            String columns="sequence,approval_id,record_id,record_revision,schema_version,target_state,requested_by,"
+                    +"requester_name,approver_id,approver_name,status,reason,comment,created_at,decided_at,decision_revision";
+            db.update("INSERT INTO os_approval_next("+columns+") SELECT "+columns+" FROM os_approval ORDER BY sequence");
             db.update("DROP TABLE os_approval");
             db.update("ALTER TABLE os_approval_next RENAME TO os_approval");
             if (db.postgres)
@@ -875,6 +877,15 @@ final class Migrations {
             db.update("CREATE INDEX IF NOT EXISTS os_brief_history ON os_brief_edition(briefing,sent_at)");
             db.update("CREATE TABLE IF NOT EXISTS os_brief_delivery (edition VARCHAR(32) NOT NULL REFERENCES os_brief_edition(id) ON DELETE CASCADE, user_id VARCHAR(32) NOT NULL, recipient VARCHAR(80) NOT NULL, outcome VARCHAR(24) NOT NULL, PRIMARY KEY(edition,user_id))");
             db.update("INSERT INTO os_migration(version,name) VALUES(107,?)","major incident stakeholder briefings and delivery history");
+        }
+        if (version < 108) {
+            db.update("CREATE TABLE IF NOT EXISTS os_approval_cover (id VARCHAR(32) PRIMARY KEY, principal VARCHAR(32) NOT NULL, deputy VARCHAR(32) NOT NULL, principal_name VARCHAR(80) NOT NULL, deputy_name VARCHAR(80) NOT NULL, principal_revision BIGINT NOT NULL, deputy_revision BIGINT NOT NULL, record_table VARCHAR(80) NOT NULL, starts VARCHAR(10) NOT NULL, ends VARCHAR(10) NOT NULL, revoked VARCHAR(40) NOT NULL DEFAULT '', created VARCHAR(40) NOT NULL)");
+            db.update("CREATE INDEX IF NOT EXISTS os_cover_principal ON os_approval_cover(principal,record_table,ends)");
+            db.update("CREATE INDEX IF NOT EXISTS os_cover_deputy ON os_approval_cover(deputy,record_table,ends)");
+            addColumn(db,"os_approval","covered_for","VARCHAR(80) NOT NULL DEFAULT ''");
+            addColumn(db,"os_approval","cover_id","VARCHAR(32) NOT NULL DEFAULT ''");
+            db.update("CREATE INDEX IF NOT EXISTS os_covered_decisions ON os_approval(cover_id,decided_at) WHERE cover_id<>''");
+            db.update("INSERT INTO os_migration(version,name) VALUES(108,?)","dated approval coverage and decision attribution");
         }
     }
 
