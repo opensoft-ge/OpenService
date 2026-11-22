@@ -1,5 +1,11 @@
 # OpenService adoption roadmap and build order
 
+## Reviewed service catalog publication, 23 November 2026
+
+**OS-CAT-PUB-01** closes the P1 draft-isolation gap recorded on 15 November under OS-PARITY-04/09. The author checks out an offering, tests its requester questions and submits it for independent publication. Employees keep ordering the live item. Old requests retain their fulfillment plan. This round belongs to the service catalog workstream. [Operator guide](catalogue-publication.md)
+
+**OS-CAT-PUB-02** remains open for delegated template owners. An assigned business owner should be able to edit only its permitted offering and fields, lose editing access on group removal, and submit to a separate publisher. This requires scoped catalog roles and field restrictions. **OS-CAT-PUB-03** tracks a conversational draft preview that must honor conditional questions and prevent order submission. The next core ITSM candidate is the previously recorded incident closure policy, including requester reopening before a scheduled close. [Catalog templates](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/create-cat-item-template-cat-builder.html) · [Conversation preview](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/catalog-builder-preview-topic.html) · [Incident auto-close](https://www.servicenow.com/docs/r/it-service-management/incident-management/configure-incident-auto-close.html)
+
 ## Standard change catalog, 22 November 2026
 
 **OS-ITSM-CHG-STD-01** connects a reviewed procedure to a real change request, its plan, team tasks and closure. An administrator independent of the author approves publication, revision or retirement. Each order retains its accepted edition, and the desk's approval policy governs execution. [Operator journey](standard-changes.md)
@@ -370,7 +376,7 @@ The [numbered cycle ledger](paired-cycles-2026-11-15.md) records 20 user-request
 
 OS-PARITY-08 / ADOPT-01: administrator-created accounts can atomically require first-sign-in replacement. The API adds an optional strict boolean, default false for existing clients; the browser defaults to Required with explicit opt-out. Existing Basic/session restrictions apply. See [contract](required-password-change.md) and [cycle evidence](paired-cycles-2026-11-15.md). Organization-wide mandatory policy and dedicated integration identities remain missing.
 
-Discovery merges catalogue draft/published version isolation into OS-PARITY-04/09, missing P1/M2: [Brazil Catalog Builder](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/catalog-builder.html), updated 2026-09-10, retrieved 2026-11-15. Depends on catalogue offerings, versioned configuration and approval records. Acceptance: draft edits do not disturb the published offering, unpublished versions cannot leak through requester search, and an old approval cannot publish a changed revision. Next research: dedicated integration identities and delegated permissions.
+On 15 November catalogue draft/published version isolation was recorded as missing P1/M2 under OS-PARITY-04/09. OS-CAT-PUB-01 delivered the native workflow on 23 November. Original discovery: [Brazil Catalog Builder](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/catalog-builder.html), updated 2026-09-10, retrieved 2026-11-15. Depends on catalogue offerings, versioned configuration and approval records. Acceptance: draft edits do not disturb the published offering, unpublished versions cannot leak through requester search, and an old approval cannot publish a changed revision. Next research: dedicated integration identities and delegated permissions.
 
 ### 15 November — OS-A20-13 API-only accounts
 

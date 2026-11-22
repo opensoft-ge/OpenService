@@ -20,7 +20,7 @@ final class CatalogueWorkflows {
     }
 
     static Map<String,Object> save(Store.Db db,String id,Object input) throws SQLException {
-        Service.requireAccountAdministrator(db,db.viewerId);if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");var offering=Catalogue.find(db,id,true);var body=object(input);String operation=WorkJobs.text(body.get("operation"),10);
+        Service.requireAccountAdministrator(db,db.viewerId);if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");var offering=CatalogueDrafts.editable(db,id,false);var body=object(input);String operation=WorkJobs.text(body.get("operation"),10);
         require(Set.of("add","edit","remove","up","down","enable","disable").contains(operation),"Choose a workflow operation");var keys=new HashSet<>(Set.of("operation","revision"));boolean content=Set.of("add","edit").contains(operation);
         if(content)keys.addAll(Set.of("summary","details","group_id"));if(Set.of("edit","remove","up","down").contains(operation))keys.add("step_id");require(body.keySet().equals(keys),"Provide only the selected workflow fields");ProblemInvestigations.revision(body.get("revision"),offering.get("revision"));var config=configuration(db,id);var steps=objects(config.get("steps"));
         if(operation.equals("enable")){require(!steps.isEmpty(),"Add a team step before enabling this workflow");for(var step:steps)CatalogueRouting.group(db,step.get("group_id").toString());config.put("enabled",1);}

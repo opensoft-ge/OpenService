@@ -11,7 +11,7 @@ final class Catalogue {
     private Catalogue() {}
 
     static List<Map<String,Object>> list(Store.Db db,boolean administration) throws SQLException {
-        var rows=administration?db.all("SELECT * FROM os_offering ORDER BY name,offering_id LIMIT 200"):db.all("SELECT * FROM os_offering WHERE active=1 AND "+CatalogueEligibility.filter()+" ORDER BY name,offering_id LIMIT 200",db.viewerId);
+        var rows=administration?db.all("SELECT * FROM os_offering WHERE offering_id NOT IN (SELECT draft_id FROM os_catalog_draft) ORDER BY name,offering_id LIMIT 200"):db.all("SELECT * FROM os_offering WHERE active=1 AND "+CatalogueEligibility.filter()+" ORDER BY name,offering_id LIMIT 200",db.viewerId);
         for(var row:rows)CatalogueQuestions.decode(row);return rows;
     }
 
@@ -32,10 +32,10 @@ final class Catalogue {
         int revision=(Integer)body.get("revision"),active=body.get("active").equals(true)?1:0;
         if(id.isEmpty()){
             require(revision==0,"New offerings use revision zero");
-            require(db.count("SELECT COUNT(*) FROM os_offering")<200,"Catalogue offering limit reached");
+            require(db.count("SELECT COUNT(*) FROM os_offering WHERE offering_id NOT IN (SELECT draft_id FROM os_catalog_draft)")<200,"Catalogue offering limit reached");
             id=id();db.update("INSERT INTO os_offering(offering_id,name,description,active,revision) VALUES(?,?,?,?,1)",id,name,description,active);
         }else{
-            find(db,id,true);
+            CatalogueDrafts.editable(db,id,active==1);
             if(db.update("UPDATE os_offering SET name=?,description=?,active=?,revision=revision+1 WHERE offering_id=? AND revision=?",name,description,active,id,revision)!=1)throw new Failure(409,"Offering changed; reload before saving");
         }
         SecurityEvents.record(db,actor,actor,"catalogue.saved",map("offering_id",id));

@@ -31,7 +31,7 @@ final class CatalogueQuestions {
     }
 
     static Map<String,Object> save(Store.Db db,String actor,String id,Object input) throws SQLException {
-        Service.requireAccountAdministrator(db,actor);if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");Catalogue.find(db,id,true);var body=object(input);
+        Service.requireAccountAdministrator(db,actor);if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");CatalogueDrafts.editable(db,id,false);var body=object(input);
         require(body.keySet().equals(Set.of("revision","questions")),"Provide revision and questions");require(body.get("revision") instanceof Integer n && n>0,"Use a positive offering revision");var questions=validate(body.get("questions"));
         if(db.update("UPDATE os_offering SET questions=?,revision=revision+1 WHERE offering_id=? AND revision=?",JSON.writeValueAsString(questions),id,body.get("revision"))!=1)throw new Failure(409,"Offering changed; reload before editing questions");
         SecurityEvents.record(db,actor,actor,"catalogue.questions_changed",map("offering_id",id,"question_count",questions.size()));return Catalogue.find(db,id,true);

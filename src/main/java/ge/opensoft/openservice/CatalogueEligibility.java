@@ -26,7 +26,7 @@ final class CatalogueEligibility {
     static Map<String,Object> save(Store.Db db,String actor,String id,Object input) throws SQLException {
         Service.requireAccountAdministrator(db,actor);
         if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");
-        var before=Catalogue.find(db,id,true);
+        var before=CatalogueDrafts.editable(db,id,false);
         var body=object(input);
         require(body.keySet().equals(Set.of("group_id","revision")),"Provide group_id and revision");
         require(body.get("group_id") instanceof String,"Group must be text");

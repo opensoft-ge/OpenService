@@ -1,0 +1,11 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="summary(item)">
+<h3 th:text="${item.name}"></h3><p th:text="${item.description}"></p>
+<dl><dt>Eligible audience</dt><dd th:text="${item.audience}"></dd><dt>Fulfillment</dt><dd th:text="${item.workflow.enabled==1 ? 'Team workflow' : item.team}"></dd></dl>
+<ul th:if="${!item.questions.isEmpty()}"><li th:each="q:${item.questions}"><span th:text="|${q.label} · ${q.type} · ${q.required ? 'required' : 'optional'}|"></span>
+<span th:if="${!q.choices.isEmpty()}" th:text="${#strings.listJoin(q.choices, ', ')}"></span>
+<span th:if="${q.containsKey('when')}" th:text="|when ${q.when.key} is ${q.when.value}|"></span></li></ul>
+<ol th:if="${item.workflow.enabled==1}"><li th:each="step:${item.workflow.steps}"><strong th:text="${step.summary}"></strong> <span th:text="${step.team}"></span><p th:text="${step.details}"></p></li></ol>
+</th:block>
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="token(copy)">
+<input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${copy.revision}"><input type="hidden" name="draft_id" th:value="${copy.offering_id}">
+</th:block>

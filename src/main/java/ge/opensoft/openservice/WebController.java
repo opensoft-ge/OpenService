@@ -1071,6 +1071,25 @@ public class WebController {
             var result=CatalogueEligibility.save(c.db,c.db.viewerId,id,input);
             return api?json(map("result",result),200):redirect("/admin/catalogue/"+id);
         }
+        Matcher release=Pattern.compile("/(admin|api/openservice)/catalogue/([0-9a-f]{32})/release").matcher(path);
+        if(release.matches()) {
+            c.admin(); c.noQuery(); c.uniqueQuery(); method(method,"GET","POST");
+            String id=release.group(2);boolean api=release.group(1).equals("api/openservice");
+            Map<String,Object> result;
+            if(method.equals("POST")) {
+                Object input;
+                if(api) input=body(c);
+                else {
+                    var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");
+                    form.put("revision",Service.number(Objects.toString(form.get("revision"),""),1,Integer.MAX_VALUE));
+                    if("preview".equals(form.get("operation")))CatalogueQuestions.form(form);
+                    input=form;
+                }
+                result=CatalogueDrafts.command(c.db,id,c.user,input);
+                if(!api && !result.containsKey("preview"))return redirect("/admin/catalogue/"+id+"/release");
+            } else result=CatalogueDrafts.page(c.db,id);
+            return api?json(map("result",result),200):view(c,"catalogue-release",map("table","catalogue","release",result));
+        }
         Matcher catalogueAdmin=Pattern.compile("/admin/catalogue(?:/([0-9a-f]{32}))?").matcher(path);
         if(catalogueAdmin.matches()) {
             c.admin();method(method,"GET","POST");c.noQuery();c.uniqueQuery();String id=Objects.toString(catalogueAdmin.group(1),"");
@@ -1079,7 +1098,7 @@ public class WebController {
                 var saved=Catalogue.save(c.db,c.db.viewerId,id,form);return redirect("/admin/catalogue/"+saved.get("offering_id"));
             }
             var offering=id.isEmpty()?map("offering_id","","name","","description","","active",0,"revision",0,"group_id","","fulfilment_group_id","","questions",List.of()):Catalogue.find(c.db,id,true);
-            return view(c,"catalogue-admin",map("table","catalogue","offerings",Catalogue.list(c.db,true),"offering",offering,"groups",RecordAccess.groups(c.db),"eligibleGroupName",CatalogueEligibility.groupName(c.db,offering.get("group_id").toString()),"routingGroupName",CatalogueRouting.name(c.db,offering.get("fulfilment_group_id").toString())));
+            return view(c,"catalogue-admin",map("table","catalogue","checkout",CatalogueDrafts.checkout(c.db,id),"offerings",Catalogue.list(c.db,true),"offering",offering,"groups",RecordAccess.groups(c.db),"eligibleGroupName",CatalogueEligibility.groupName(c.db,offering.get("group_id").toString()),"routingGroupName",CatalogueRouting.name(c.db,offering.get("fulfilment_group_id").toString())));
         }
         if(path.equals("/catalogue") || path.equals("/api/openservice/catalogue")) {
             boolean api=path.startsWith("/api/");method(method,api?new String[]{"GET","POST"}:new String[]{"GET"});c.noQuery();c.uniqueQuery();

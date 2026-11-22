@@ -15,6 +15,28 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void catalogPublicationUpgradesExistingOffering(boolean postgres) throws Exception {
+        var env=configuration(postgres); String live;
+        try(var db=new Store(env).open()) {
+            var admin=ApprovalTest.as(db,"admin");
+            live=Catalogue.save(db,db.viewerId,"",CatalogueAcceptance.offering("Existing offering",0,true)).get("offering_id").toString();
+            db.update("DROP TABLE os_catalog_release_event"); db.update("DROP TABLE os_catalog_draft");
+            db.update("DELETE FROM os_migration WHERE version>=110"); db.connection.commit();
+        }
+        try(var db=new Store(env).open()) {
+            var admin=ApprovalTest.as(db,"admin");
+            assertNull(CatalogueDrafts.page(db,live).get("checkout"));
+            CatalogueDrafts.command(db,live,admin,Values.map("operation","checkout","revision",1)); db.connection.commit();
+        }
+        try(var db=new Store(env).open()) {
+            ApprovalTest.as(db,"admin");var page=CatalogueDrafts.page(db,live);
+            assertEquals("Existing offering",Values.object(page.get("live")).get("name"));
+            assertEquals(0,Values.object(page.get("working")).get("active"));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=110"));
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void standardCatalogPreservesExistingChangesAcrossRestarts(boolean postgres) throws Exception {
         var env=configuration(postgres);
         String record,group,proposal;
@@ -519,6 +541,7 @@ class MigrationsTest {
     void catalogueUpgradeAndConcurrentOrdersPreserveExactlyOneRequest(boolean postgres) throws Exception {
         var env=configuration(postgres);var store=new Store(env);
         try(var db=store.open()){
+            db.update("DROP TABLE os_catalog_release_event");db.update("DROP TABLE os_catalog_draft");
             db.update("DROP TABLE os_catalog_workflow_order");db.update("DROP TABLE os_catalog_workflow");db.update("DROP TABLE os_catalog_order");db.update("DROP TABLE os_offering");db.update("DELETE FROM os_migration WHERE version>=37");db.connection.commit();
             Migrations.apply(db);assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));db.connection.rollback();assertEquals(36,db.count("SELECT MAX(version) FROM os_migration"));
         }

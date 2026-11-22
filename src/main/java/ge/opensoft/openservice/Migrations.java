@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 109;
+    static final int VERSION = 110;
 
     private Migrations() {}
 
@@ -892,6 +892,11 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_standard_version (template_id VARCHAR(32) NOT NULL REFERENCES os_standard_template(id), version INTEGER NOT NULL, kind VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL, title VARCHAR(160) NOT NULL, definition TEXT NOT NULL, author_id VARCHAR(32) NOT NULL, author VARCHAR(80) NOT NULL, reason TEXT NOT NULL, created VARCHAR(40) NOT NULL, reviewer_id VARCHAR(32) NOT NULL DEFAULT '', reviewer_revision BIGINT NOT NULL DEFAULT -1, reviewer VARCHAR(80) NOT NULL DEFAULT '', decision TEXT NOT NULL DEFAULT '', reviewed VARCHAR(40) NOT NULL DEFAULT '', PRIMARY KEY(template_id,version))");
             db.update("CREATE TABLE IF NOT EXISTS os_standard_order (operator_id VARCHAR(32) NOT NULL, request_key VARCHAR(32) NOT NULL, template_id VARCHAR(32) NOT NULL, version INTEGER NOT NULL, change_id VARCHAR(32) NOT NULL UNIQUE, approval_revision INTEGER NOT NULL, PRIMARY KEY(operator_id,request_key), FOREIGN KEY(template_id,version) REFERENCES os_standard_version(template_id,version))");
             db.update("INSERT INTO os_migration(version,name) VALUES(109,?)","standard change catalog proposals and pinned orders");
+        }
+        if (version < 110) {
+            db.update("CREATE TABLE IF NOT EXISTS os_catalog_draft (live_id VARCHAR(32) PRIMARY KEY REFERENCES os_offering(offering_id) ON DELETE CASCADE, draft_id VARCHAR(32) NOT NULL UNIQUE REFERENCES os_offering(offering_id) ON DELETE CASCADE, base_revision INTEGER NOT NULL, owner_id VARCHAR(32) NOT NULL, owner_name VARCHAR(80) NOT NULL, state VARCHAR(16) NOT NULL, CHECK (live_id<>draft_id))");
+            db.update("CREATE TABLE IF NOT EXISTS os_catalog_release_event (live_id VARCHAR(32) NOT NULL REFERENCES os_offering(offering_id) ON DELETE CASCADE, seq BIGINT NOT NULL, draft_id VARCHAR(32) NOT NULL, operation VARCHAR(16) NOT NULL, actor_id VARCHAR(32) NOT NULL, actor_name VARCHAR(80) NOT NULL, live_revision INTEGER NOT NULL, draft_revision INTEGER NOT NULL, reason TEXT NOT NULL, occurred VARCHAR(40) NOT NULL, PRIMARY KEY(live_id,seq))");
+            db.update("INSERT INTO os_migration(version,name) VALUES(110,?)","isolated catalog drafts and publication decisions");
         }
     }
 

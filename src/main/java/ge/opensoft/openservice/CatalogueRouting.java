@@ -22,7 +22,7 @@ final class CatalogueRouting {
     static Map<String,Object> save(Store.Db db,String actor,String id,Object input) throws SQLException {
         Service.requireAccountAdministrator(db,actor);
         if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");
-        Catalogue.find(db,id,true);var body=object(input);
+        CatalogueDrafts.editable(db,id,false);var body=object(input);
         require(body.keySet().equals(Set.of("group_id","revision")),"Provide group_id and revision");
         require(body.get("group_id") instanceof String,"Group must be text");String group=body.get("group_id").toString();
         require(body.get("revision") instanceof Integer n && n>0,"Use a positive offering revision");

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}">
+<main class="platform-page" th:with="live=${release.live},copy=${release.working},checkout=${release.checkout}">
+<a th:href="@{/admin/catalogue/{id}(id=${live.offering_id})}">Manage this offering</a>
+<h1 th:text="|Publish ${live.name}|"></h1>
+<section class="panel"><h2>Current offering</h2>
+<div th:replace="~{catalogue-version :: summary(${live})}"></div>
+<p th:text="${live.active==1 ? 'Available to eligible requesters' : 'Inactive'}"></p>
+<form method="post" th:if="${checkout==null}"><input type="hidden" name="csrf" th:value="${csrf}">
+<input type="hidden" name="revision" th:value="${live.revision}"><button class="button primary" name="operation" value="checkout">Check out working copy</button></form></section>
+<th:block th:if="${checkout!=null}" th:with="owner=${checkout.owned},review=${checkout.state=='review'}">
+<section class="panel"><h2>Proposed offering</h2>
+<p th:text="|${review ? 'Awaiting independent review' : 'Draft'} · Author ${checkout.owner_name} · Based on revision ${checkout.base_revision}|"></p>
+<div th:replace="~{catalogue-version :: summary(${copy})}"></div>
+<a th:if="${owner and !review}" class="button secondary" th:href="@{/admin/catalogue/{id}(id=${copy.offering_id})}">Edit working copy</a></section>
+<section class="panel"><h2>Preview the requester form</h2>
+<form method="post" class="record-form" data-catalogue-form>
+<th:block th:replace="~{catalogue-version :: token(${copy})}"></th:block>
+<th:block th:replace="~{catalogue-answer-fields :: fields(${copy})}"></th:block>
+<button class="button secondary" name="operation" value="preview">Validate example answers</button></form>
+<div role="status" th:if="${release.containsKey('preview')}"><p>Example answers accepted. No request was created.</p><ul><li th:each="answer:${release.preview}" th:text="|${answer.label} · ${answer.value}|"></li></ul></div></section>
+<section class="panel"><h2>Release decision</h2>
+<p th:if="${review and !owner}">Publishing activates the proposed offering for its selected audience. Existing requests keep their original work.</p>
+<form method="post" class="record-form"><th:block th:replace="~{catalogue-version :: token(${copy})}"></th:block>
+<label>Reason<textarea name="reason" required maxlength="2000"></textarea></label>
+<div><button th:if="${owner and !review}" class="button primary" name="operation" value="submit">Submit for review</button>
+<button th:if="${owner and review}" class="button secondary" name="operation" value="withdraw">Withdraw from review</button>
+<button th:if="${!owner and review}" class="button primary" name="operation" value="publish">Approve and publish</button>
+<button th:if="${!owner and review}" class="button secondary" name="operation" value="return">Return for changes</button>
+<button class="button secondary" name="operation" value="discard">Discard working copy</button></div></form></section>
+</th:block>
+<section class="panel"><h2>Release history</h2><p th:if="${release.history.isEmpty()}">No release decisions yet.</p>
+<ol><li th:each="event:${release.history}"><strong th:text="${event.operation}"></strong> <span th:text="|${event.actor_name} · ${event.occurred} UTC · offering revision ${event.live_revision}|"></span><p th:text="${event.reason}"></p></li></ol></section>
+</main></html>

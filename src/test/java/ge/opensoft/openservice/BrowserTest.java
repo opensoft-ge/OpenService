@@ -24,6 +24,8 @@ import java.util.*;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class BrowserTest {
+    @Test void catalogDraftPublicationJourney() throws Exception { CatalogueDraftBrowserAcceptance.run(this); }
+
     @Test void standardChangeCatalogJourney() throws Exception { StandardChangeBrowserAcceptance.run(this); }
     @Test void timedApprovalCoverageJourney() throws Exception { ApprovalCoverageBrowserAcceptance.run(this); }
     @Test void standardIncidentFamilyJourney() throws Exception { IncidentFamilyBrowserAcceptance.run(this); }
