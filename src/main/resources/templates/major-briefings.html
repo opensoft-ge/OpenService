@@ -1,0 +1,46 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="panel">
+<section class="panel retention-panel" id="briefings" th:if="${page.major.status=='declared' or !page.briefings.isEmpty() or !page.briefing_history.isEmpty()}">
+  <h2>Stakeholder briefings</h2>
+  <form th:if="${page.can_command and page.can_update and page.major.status=='declared'}" method="post"
+        class="record-form" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+    <th:block th:replace="~{major-fields :: tokens}"></th:block>
+    <input type="hidden" name="operation" value="schedule">
+    <label>Briefing title<input name="title" required maxlength="160"></label>
+    <label>Recipient usernames, separated by commas<input name="recipients" required maxlength="2000"></label>
+    <label>First update due in minutes<input name="due_minutes" type="number" min="0" max="10080" value="0" required></label>
+    <label>Repeat interval in minutes (0 for once)<input name="repeat_minutes" type="number" min="0" max="10080" value="0" required></label>
+    <button class="button">Schedule briefing</button>
+  </form>
+  <article th:each="plan : ${page.briefings}">
+    <h3 th:text="${plan.title}"></h3>
+    <p><span th:text="${plan.state}"></span> · <span th:text="${plan.repeat_minutes==0 ? 'Once' : 'Every '+plan.repeat_minutes+' minutes'}"></span></p>
+    <p th:if="${plan.state=='active'}"><strong th:text="${plan.due ? 'Due now' : 'Upcoming'}"></strong> · <time th:text="${plan.due_utc}"></time></p>
+    <p>Recipients · <span th:each="person,loop : ${plan.recipients}" th:text="${person.name+(loop.last?'':', ')}"></span></p>
+    <th:block th:if="${page.can_update and plan.state=='active'}">
+      <form method="post" class="record-form" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+        <th:block th:replace="~{major-fields :: tokens}"></th:block>
+        <input type="hidden" name="operation" value="send"><input type="hidden" name="briefing_id" th:value="${plan.id}">
+        <label>Message for recipients<textarea name="message" required maxlength="4000" rows="3"></textarea></label>
+        <button class="button primary">Send briefing</button>
+      </form>
+      <form method="post" class="record-form" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+        <th:block th:replace="~{major-fields :: tokens}"></th:block>
+        <input type="hidden" name="operation" value="snooze"><input type="hidden" name="briefing_id" th:value="${plan.id}">
+        <label>Remind me in minutes<input type="number" min="1" max="10080" name="due_minutes" value="15" required></label>
+        <button class="button">Snooze briefing</button>
+      </form>
+      <form method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+        <th:block th:replace="~{major-fields :: tokens}"></th:block>
+        <input type="hidden" name="operation" value="cancel"><input type="hidden" name="briefing_id" th:value="${plan.id}">
+        <button class="button">Cancel briefing</button>
+      </form>
+    </th:block>
+  </article>
+  <h3 th:if="${!page.briefing_history.isEmpty()}">Sent briefings</h3>
+  <article th:each="edition : ${page.briefing_history}">
+    <h4 th:text="${edition.title}"></h4><p th:text="${edition.message}"></p>
+    <p><span th:text="${edition.author}"></span> · <time th:text="${edition.sent_utc}"></time></p>
+    <ul th:if="${page.can_command}"><li th:each="delivery : ${edition.delivery}" th:text="${delivery.recipient+' · '+delivery.outcome}"></li></ul>
+  </article>
+</section>
+</th:block>

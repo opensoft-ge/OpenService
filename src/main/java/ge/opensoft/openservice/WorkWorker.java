@@ -37,6 +37,7 @@ final class WorkWorker {
                 SupplierExceptions.resumeReady(store,db);
                 EmployeeAgreements.expire(db,java.time.LocalDate.now(java.time.ZoneOffset.UTC));
                 GrantIndicators.tick(db,System.currentTimeMillis());
+                MajorBriefings.remind(db,System.currentTimeMillis());
                 PreventiveMaintenance.tick(db,System.currentTimeMillis());
                 SupportConversations.cleanup(db);
                 ReportMeasurements.cleanup(db);

@@ -14,6 +14,40 @@ import java.util.*;
 import java.util.concurrent.*;
 
 class MigrationsTest {
+    private static void dropBriefings(Store.Db db) throws SQLException {
+        for (String table : List.of("os_brief_delivery","os_brief_edition","os_brief_recipient","os_briefing"))
+            db.update("DROP TABLE "+table);
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void existingDeclarationAcquiresBriefingsAfterUpgrade(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String incident;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            incident=PlatformFoundationTest.record(db,"incident","Earlier declaration");
+            MajorIncidents.command(db,incident,Values.map("operation","propose","revision",0,"record_revision",0,
+                    "reason","Regional disruption","impact","Branches offline"));
+            MajorIncidents.command(db,incident,Values.map("operation","accept","revision",1,"record_revision",1,
+                    "reason","Confirmed","impact","Branches offline","commander","admin"));
+            dropBriefings(db);
+            db.update("DELETE FROM os_migration WHERE version=107");
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            var page=MajorIncidents.command(db,incident,Values.map("operation","schedule","revision",2,"record_revision",2,
+                    "title","Recovery status","recipients","admin","due_minutes",0,"repeat_minutes",30));
+            assertEquals("declared",Values.object(page.get("major")).get("status"));
+            db.connection.commit();
+        }
+        for(int i=0;i<2;i++)try(var db=new Store(env).open()){
+            MajorBriefings.remind(db,System.currentTimeMillis());
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_notice_target WHERE kind='briefing' AND target_id=?",incident));
+            db.connection.commit();
+        }
+    }
+
     @ParameterizedTest @ValueSource(booleans={false,true})
     void incidentRelationshipsSurviveUpgradeAndRestart(boolean postgres) throws Exception {
         var env = configuration(postgres);
@@ -25,7 +59,7 @@ class MigrationsTest {
             child = PlatformFoundationTest.record(db,"incident","West office");
             db.update("DROP TABLE os_incident_family");
             db.update("DROP TABLE os_incident_hold");
-            db.update("DELETE FROM os_migration WHERE version=106");
+            db.update("DELETE FROM os_migration WHERE version>=106");
             db.connection.commit();
         }
         try (var db = new Store(env).open()) {
@@ -201,7 +235,7 @@ class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
     void majorIncidentUpgradeRetainsCommandAndChronology(boolean postgres)throws Exception{
         var env=configuration(postgres);var store=new Store(env);String id,child;
-        try(var db=store.open()){PlatformFoundationTest.bind(db);id=Service.create(db,"incident",Values.map("short_description","Retained incident"),"admin").get("sys_id").toString();child=Service.create(db,"incident",Values.map("short_description","Retained related incident"),"admin").get("sys_id").toString();db.update("DROP TABLE os_major_link");db.update("DROP TABLE os_major_update");db.update("DROP TABLE os_major_incident");db.update("DELETE FROM os_migration WHERE version>=58");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_major_incident"));db.connection.rollback();assertEquals(57,db.count("SELECT MAX(version) FROM os_migration"));}
+        try(var db=store.open()){PlatformFoundationTest.bind(db);id=Service.create(db,"incident",Values.map("short_description","Retained incident"),"admin").get("sys_id").toString();child=Service.create(db,"incident",Values.map("short_description","Retained related incident"),"admin").get("sys_id").toString();dropBriefings(db);db.update("DROP TABLE os_major_link");db.update("DROP TABLE os_major_update");db.update("DROP TABLE os_major_incident");db.update("DELETE FROM os_migration WHERE version>=58");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_major_incident"));db.connection.rollback();assertEquals(57,db.count("SELECT MAX(version) FROM os_migration"));}
         try(var db=new Store(env).open()){PlatformFoundationTest.bind(db);MajorIncidents.command(db,id,Values.map("operation","propose","revision",0,"record_revision",0,"reason","Retained proposal","impact","Retained impact"));MajorIncidents.command(db,id,Values.map("operation","accept","revision",1,"record_revision",1,"reason","Confirmed","impact","Retained impact","commander","admin"));MajorIncidents.command(db,id,Values.map("operation","link","revision",2,"record_revision",2,"child_id",child,"child_revision",0));MajorIncidents.command(db,id,Values.map("operation","publish","revision",3,"record_revision",3,"message","Recovery underway"));db.connection.commit();}
         for(int n=0;n<2;n++)try(var db=new Store(env).open()){PlatformFoundationTest.bind(db);var page=MajorIncidents.page(db,id,Map.of());assertEquals("declared",Values.object(page.get("major")).get("status"));assertEquals("2",Values.object(page.get("incident")).get("state"));assertEquals(4,Values.object(page.get("major")).get("revision"));assertEquals(child,Values.objects(page.get("children")).getFirst().get("sys_id"));assertEquals("Recovery underway",Values.objects(page.get("updates")).getFirst().get("message"));assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));}
     }

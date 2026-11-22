@@ -8,6 +8,7 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class WorkflowTest extends WorkflowSupport {
+    @org.junit.jupiter.api.Test void stakeholderBriefings() throws Exception { BriefingAcceptance.run(this); }
     @org.junit.jupiter.api.Test void sqliteContentionRejectsBeforeBusinessWorkAndRecovers() throws Exception { SQLiteContentionAcceptance.run(this); }
 
     @DynamicPropertySource

@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 106;
+    static final int VERSION = 107;
 
     private Migrations() {}
 
@@ -865,6 +865,16 @@ final class Migrations {
             db.update("CREATE INDEX IF NOT EXISTS ix_incident_family_parent ON os_incident_family(parent_id)");
             db.update("CREATE TABLE IF NOT EXISTS os_incident_hold (incident_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE, reason VARCHAR(16) NOT NULL)");
             db.update("INSERT INTO os_migration(version,name) VALUES(106,?)","standard incident families and hold reasons");
+        }
+        if (version < 107) {
+            db.update("CREATE TABLE IF NOT EXISTS os_briefing (id VARCHAR(32) PRIMARY KEY, incident_id VARCHAR(32) NOT NULL REFERENCES os_major_incident(incident_id) ON DELETE CASCADE, title VARCHAR(160) NOT NULL, due_at BIGINT NOT NULL, repeat_minutes INTEGER NOT NULL, state VARCHAR(16) NOT NULL, reminded INTEGER NOT NULL DEFAULT 0)");
+            db.update("CREATE INDEX IF NOT EXISTS os_briefing_due ON os_briefing(state,reminded,due_at)");
+            db.update("CREATE INDEX IF NOT EXISTS os_briefing_incident ON os_briefing(incident_id)");
+            db.update("CREATE TABLE IF NOT EXISTS os_brief_recipient (briefing VARCHAR(32) NOT NULL REFERENCES os_briefing(id) ON DELETE CASCADE, user_id VARCHAR(32) NOT NULL, PRIMARY KEY(briefing,user_id))");
+            db.update("CREATE TABLE IF NOT EXISTS os_brief_edition (id VARCHAR(32) PRIMARY KEY, briefing VARCHAR(32) NOT NULL REFERENCES os_briefing(id) ON DELETE CASCADE, message TEXT NOT NULL, sent_at BIGINT NOT NULL, author VARCHAR(80) NOT NULL)");
+            db.update("CREATE INDEX IF NOT EXISTS os_brief_history ON os_brief_edition(briefing,sent_at)");
+            db.update("CREATE TABLE IF NOT EXISTS os_brief_delivery (edition VARCHAR(32) NOT NULL REFERENCES os_brief_edition(id) ON DELETE CASCADE, user_id VARCHAR(32) NOT NULL, recipient VARCHAR(80) NOT NULL, outcome VARCHAR(24) NOT NULL, PRIMARY KEY(edition,user_id))");
+            db.update("INSERT INTO os_migration(version,name) VALUES(107,?)","major incident stakeholder briefings and delivery history");
         }
     }
 

@@ -1,8 +1,14 @@
 # OpenService adoption roadmap and build order
 
+## Major incident communications, 22 November 2026
+
+OS-ITSM-MIM-COM-01 connects a declared outage to a named audience, a scheduled commander reminder and a permission-checked inbox delivery. Restoration stops the schedule. The runbook describes the [operator and recipient journeys](major-incident-briefings.md).
+
+The review also identified two separate gaps. **OS-ITSM-MIM-COM-02** needs reusable plans and role- or group-based recipient lists. An administrator should be able to apply the same plan to two incidents, then change group membership and verify the next send. **OS-ITSM-MIM-COM-03** needs channel-specific delivery and recovery. A commander should be able to see which email failed and retry that recipient without resending successful deliveries. The first depends on a versioned definition and group authority. The second depends on a recipient address, an authorized outbound channel and delivery receipts. Next core candidates are resolution-to-closure policy for ordinary incidents and approval substitutions for catalog requests.
+
 ## Linked incident response, 22 November 2026
 
-Desk staff can coordinate a shared outage through its linked incident reports and collect an independent response from each employee. Follow-on work includes configurable auto-closure, closed-incident follow-up by email and scheduled communications to major-incident stakeholders. AI-assisted drafting would need to preserve private journals and require staff approval before sharing text with affected employees. [Desk and employee walkthrough](related-incidents.md)
+Desk staff can coordinate a shared outage through its linked incident reports and collect an independent response from each employee. Follow-on work for ordinary incidents includes configurable auto-closure and closed-incident follow-up by email. AI-assisted drafting would need to preserve private journals and require staff approval before sharing text with affected employees. [Desk and employee walkthrough](related-incidents.md)
 
 ## Self-hosted service desk beta, 22 November 2026
 

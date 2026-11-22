@@ -1,8 +1,14 @@
 # ServiceNow compatibility ledger
 
+## Major incident stakeholder briefings, 22 November 2026
+
+**OS-ITSM-MIM-COM-01** advances OS-PARITY-02, core IT service management. The former workbench supported publication to staff who opened the incident. The new [briefing workflow](major-incident-briefings.md) adds recurring and one-time schedules, due reminders, command handoff, snooze and cancellation, audience-scoped delivery history, and automatic stop at restoration. This credits the internal named-staff journey. Major Incident Management remains partial.
+
+**OS-ITSM-MIM-COM-02** (reusable plans and dynamic recipient lists) and **OS-ITSM-MIM-COM-03** (external channels with delivery recovery) remain open. The current Brazil discovery also checked workspace release notes, contact responsibilities, and assisted message drafting. The next research focus is request approval delegation and incident closure policies. [Communication plans](https://www.servicenow.com/docs/r/it-service-management/service-operations-workspace/configure-comm-plan-mim-sow.html) · [Contact definitions](https://www.servicenow.com/docs/r/servicenow-platform/task-communications-management/create-comm-contact-definition.html) · [Workspace release notes](https://www.servicenow.com/docs/r/store-release-notes/store-rn-itsm-service-ops-workspace-apps.html)
+
 ## Related standard incidents, 22 November 2026
 
-OS-ITSM-INC-02 covers linking existing incident reports, coordinating holds and resolution, and collecting an employee decision through their receipt. A staff reopen on the parent and an employee reopen have different effects. The Brazil review identified additional gaps in timed auto-closure, resolution-email follow-up and scheduled stakeholder communications. Incident Management retains 0.75 in the 151-area assessment. [Workflow, permissions and reference scope](related-incidents.md)
+OS-ITSM-INC-02 covers linking existing incident reports, coordinating holds and resolution, and collecting an employee decision through their receipt. A staff reopen on the parent and an employee reopen have different effects. Timed auto-closure and resolution-email follow-up remain open for ordinary incidents. Incident Management retains 0.75 in the 151-area assessment. [Workflow, permissions and reference scope](related-incidents.md)
 
 ## Core service desk, 21 November 2026
 
