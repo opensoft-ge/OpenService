@@ -987,6 +987,20 @@ public class WebController {
         if(Set.of("/major-incidents","/api/openservice/major-incidents").contains(path)){
             method(method,"GET");c.uniqueQuery();var result=MajorIncidents.queue(c.db,c.arguments());return path.startsWith("/api/")?json(map("result",result),200):view(c,"major-incident-queue",map("table","incident","queue",result));
         }
+        Matcher incidentFamily=Pattern.compile("/(record/incident|api/openservice/incidents)/([0-9a-f]{32})/family").matcher(path);
+        if (incidentFamily.matches()) {
+            method(method,"GET","POST"); c.noQuery(); c.uniqueQuery();
+            boolean api=path.startsWith("/api/");
+            String incidentId=incidentFamily.group(2);
+            if (method.equals("POST")) {
+                Map<String,Object> input=api ? object(body(c)) : new LinkedHashMap<>(c.arguments());
+                if (!api) input.remove("csrf");
+                IncidentFamilies.command(c.db,incidentId,c.name(),input);
+                if (!api) return redirect(path);
+            }
+            var family=IncidentFamilies.page(c.db,incidentId);
+            return api ? json(map("result",family),200) : view(c,"incident-family",map("table","incident","family",family));
+        }
         Matcher majorIncident=Pattern.compile("/(record/incident|api/openservice/incidents)/([0-9a-f]{32})/major").matcher(path);
         if(majorIncident.matches()){
             method(method,"GET","POST");c.uniqueQuery();boolean api=path.startsWith("/api/");String id=majorIncident.group(2);Map<String,Object> result;
@@ -1394,7 +1408,8 @@ public class WebController {
                     var receipt=EmployeeIncidents.create(c.db,c.name(),input);
                     return api?json(map("result",receipt),201):redirect("/reported-incidents/"+receipt.get("incident_id"));
                 }
-                EmployeeIncidents.reply(c.db,reportId,c.name(),input);
+                if (input.containsKey("operation")) EmployeeIncidents.decide(c.db,reportId,c.name(),input);
+                else EmployeeIncidents.reply(c.db,reportId,c.name(),input);
                 return api?json(map("result",EmployeeIncidents.detail(c.db,reportId)),200):redirect("/reported-incidents/"+reportId);
             }
             if(reportId==null) {

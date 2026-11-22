@@ -24,6 +24,8 @@ import java.util.*;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class BrowserTest {
+    @Test void standardIncidentFamilyJourney() throws Exception { IncidentFamilyBrowserAcceptance.run(this); }
+
     @Test void publishIndustryProgramAndInspectPermittedData() throws Exception {
         String team, asset, product=Values.id();
         try (var db=store.open()) {

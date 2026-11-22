@@ -7,4 +7,9 @@
 <form method="post" class="record-form" th:if="${report.comments_allowed}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="key" th:value="${key}">
 <label for="reply">Message visible to the reporter and service desk</label><textarea id="reply" name="body" rows="3" maxlength="4000" required></textarea>
 <button class="button primary">Post public reply</button></form></section>
+<section class="panel" th:if="${report.can_decide}"><h2>Review the resolution</h2>
+<form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${report.revision}">
+<label>Your response<textarea name="message" required maxlength="4000"></textarea></label>
+<button class="button primary" name="operation" value="accept">Confirm and close my report</button>
+<button class="button secondary" name="operation" value="reopen">Reopen my report</button></form></section>
 </main></html>

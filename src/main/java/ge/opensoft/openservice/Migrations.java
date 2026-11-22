@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 105;
+    static final int VERSION = 106;
 
     private Migrations() {}
 
@@ -859,6 +859,12 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_reported_incident (incident_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE,reporter VARCHAR(32) NOT NULL,submission_key VARCHAR(32) NOT NULL,summary TEXT NOT NULL,details TEXT NOT NULL,UNIQUE(reporter,submission_key))");
             db.update("CREATE TABLE IF NOT EXISTS os_report_reply (incident_id VARCHAR(32) NOT NULL REFERENCES os_reported_incident(incident_id) ON DELETE CASCADE,author VARCHAR(32) NOT NULL,submission_key VARCHAR(32) NOT NULL,body TEXT NOT NULL,PRIMARY KEY(incident_id,author,submission_key))");
             db.update("INSERT INTO os_migration(version,name) VALUES(105,?)","employee incident receipts and starter desk");
+        }
+        if (version < 106) {
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_family (child_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE, parent_id VARCHAR(32) NOT NULL REFERENCES os_record(sys_id) ON DELETE CASCADE, CHECK(child_id<>parent_id))");
+            db.update("CREATE INDEX IF NOT EXISTS ix_incident_family_parent ON os_incident_family(parent_id)");
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_hold (incident_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE, reason VARCHAR(16) NOT NULL)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(106,?)","standard incident families and hold reasons");
         }
     }
 

@@ -255,6 +255,12 @@ public final class Service {
             String role,
             String revision)
             throws SQLException {
+        return update(db,table,item,body,actor,role,revision,null);
+    }
+
+    static Map<String,Object> update(Store.Db db, String table, Map<String,Object> item, Object body,
+                                     String actor, String role, String revision, String incidentExplanation)
+            throws SQLException {
         var definition = schema(db, table);
         RecordPolicy.read(db,definition);
         RecordPolicy.require(definition, "update", role);
@@ -305,6 +311,7 @@ public final class Service {
         audit(db, item, actor, "updated", map("before", before, "after", serialize(item)));
         ConditionalClocks.changed(db,item,System.currentTimeMillis());
         EventWorkflows.changed(db,item,before,false,System.currentTimeMillis());
+        IncidentFamilies.afterUpdate(db,item,before,actor,incidentExplanation);
         return item;
     }
 
@@ -322,6 +329,7 @@ public final class Service {
         EmployeeOnboarding.deleting(db,item.get("sys_id").toString());
         ChangeWindows.deleting(db,item.get("sys_id").toString());
         MajorIncidents.deleting(db,item.get("sys_id").toString());
+        IncidentFamilies.checkDeletion(db,item.get("sys_id").toString());
         TypedFields.deleting(db, item);
         audit(db, item, actor, "deleted", map("before", serialize(item)));
         db.update("DELETE FROM os_attachment WHERE record_id=?", item.get("sys_id"));

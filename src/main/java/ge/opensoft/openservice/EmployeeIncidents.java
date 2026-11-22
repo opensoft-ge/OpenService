@@ -49,7 +49,7 @@ final class EmployeeIncidents {
         RecordPolicy.read(db,definition);
         var parameters=new ArrayList<Object>(List.of(id));
         String permitted=RecordAccess.filter(db,"i.sys_id",parameters,true);
-        var receipt=db.one("SELECT r.reporter,r.summary,r.details,i.data FROM os_reported_incident r JOIN os_record i ON i.sys_id=r.incident_id WHERE r.incident_id=? AND "+permitted,parameters.toArray());
+        var receipt=db.one("SELECT r.reporter,r.summary,r.details,i.data,i.revision FROM os_reported_incident r JOIN os_record i ON i.sys_id=r.incident_id WHERE r.incident_id=? AND "+permitted,parameters.toArray());
         if(receipt==null) throw new Failure(404,"Report not found");
         if("requester".equals(db.viewerRole)) {
             if(!"workspace".equals(RecordAccess.status(db,id).get("visibility")))
@@ -65,7 +65,28 @@ final class EmployeeIncidents {
         return map("incident_id",id,"number",data.get("number"),"summary",FieldAccess.allowed(db,definition,"short_description") ? receipt.get("summary") : "Reported problem",
                 "details",FieldAccess.allowed(db,definition,"description") ? receipt.get("details") : "","status",FieldAccess.allowed(db,definition,"state")
                         ? states.getOrDefault(data.get("state"),"Unavailable") : "Unavailable",
-                "replies",publicReplies,"comments_allowed",comments);
+                "replies",publicReplies,"comments_allowed",comments,"revision",receipt.get("revision"),
+                "can_decide", "requester".equals(db.viewerRole) && comments
+                        && FieldAccess.allowed(db,definition,"state") && "6".equals(data.get("state"))
+                        && !IncidentFamilies.major(db,id) && RecordPolicy.allows(definition,"update",db.viewerRole));
+    }
+
+    static void decide(Store.Db db, String id, String actor, Map<String,Object> input) throws SQLException {
+        var receipt = detail(db,id);
+        if (!Boolean.TRUE.equals(receipt.get("can_decide"))) throw new Failure(409,"A current resolved employee report is required");
+        requireDecisionFields(input);
+        String reason = WorkJobs.text(input.get("message"),4000);
+        // The receipt check above includes current ownership, table, field and inherited access.
+        // Keep the actual requester's role when validating the native transition and writing its audit.
+        var record = db.one("SELECT * FROM os_record WHERE sys_id=?",id);
+        String state = input.get("operation").equals("accept") ? "7" : "2";
+        Service.update(db,"incident",record,map("state",state),actor,db.viewerRole,Objects.toString(input.get("revision")));
+        IncidentFamilies.publicMessage(db,record,actor,reason);
+    }
+
+    private static void requireDecisionFields(Map<String,Object> input) {
+        TypedFields.require(input.keySet().equals(Set.of("operation","revision","message")), "Supply the decision, revision and message");
+        TypedFields.require(Set.of("accept","reopen").contains(Objects.toString(input.get("operation"))), "Choose accept or reopen");
     }
 
     static void reply(Store.Db db,String id,String actor,Map<String,Object> input) throws SQLException {

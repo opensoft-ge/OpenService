@@ -16,6 +16,7 @@ import java.util.*;
 import java.util.regex.*;
 
 abstract class WorkflowSupport {
+    @Test void standardIncidentFamily() throws Exception { IncidentFamilyAcceptance.run(this); }
     @Test void employeeIncidentIntake() throws Exception { EmployeeIncidentAcceptance.run(this); }
     @Test void operationalGovernance() throws Exception { OperationalJourneys.governance(this); }
     @Test void operationalPortfolio() throws Exception { OperationalJourneys.portfolio(this); }

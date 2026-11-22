@@ -15,6 +15,39 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void incidentRelationshipsSurviveUpgradeAndRestart(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        var store = new Store(env);
+        String parent, child;
+        try (var db = store.open()) {
+            PlatformFoundationTest.bind(db);
+            parent = PlatformFoundationTest.record(db,"incident","Regional network");
+            child = PlatformFoundationTest.record(db,"incident","West office");
+            db.update("DROP TABLE os_incident_family");
+            db.update("DROP TABLE os_incident_hold");
+            db.update("DELETE FROM os_migration WHERE version=106");
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            var item = Service.record(db,"incident",parent);
+            String number = Values.object(Service.record(db,"incident",child).get("data")).get("number").toString();
+            IncidentFamilies.command(db,parent,"admin",Values.map("operation","link","number",number,"revision",item.get("revision")));
+            var working = Service.record(db,"incident",parent);
+            Service.update(db,"incident",working,Values.map("state","2"),"admin","admin",null);
+            IncidentFamilies.command(db,parent,"admin",Values.map("operation","hold","reason","vendor","revision",Service.record(db,"incident",parent).get("revision")));
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            var persisted = IncidentFamilies.page(db,child);
+            assertEquals(parent,Values.object(persisted.get("parent")).get("sys_id"));
+            assertEquals("vendor",persisted.get("hold_reason"));
+            assertEquals("3",Values.object(persisted.get("incident")).get("state"));
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void starterDeskSurvivesRestart(boolean postgres) throws Exception {
         var env=configuration(postgres).withProperty("STARTER_DESK","true");
         var store=new Store(env);

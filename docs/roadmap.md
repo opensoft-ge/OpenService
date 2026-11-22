@@ -1,5 +1,9 @@
 # OpenService adoption roadmap and build order
 
+## Linked incident response, 22 November 2026
+
+Desk staff can coordinate a shared outage through its linked incident reports and collect an independent response from each employee. Follow-on work includes configurable auto-closure, closed-incident follow-up by email and scheduled communications to major-incident stakeholders. AI-assisted drafting would need to preserve private journals and require staff approval before sharing text with affected employees. [Desk and employee walkthrough](related-incidents.md)
+
 ## Self-hosted service desk beta, 22 November 2026
 
 The first Docker beta targets one team. The employee incident receipt, first-boot routing and catalog offering, shared TLS proxy, SMTP invitation and recovery, backup and upgrade are described in the [self-hosting guide](self-hosting.md). Earlier adoption milestones below describe their historical builds and broader enterprise goals.

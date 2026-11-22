@@ -1,5 +1,9 @@
 # ServiceNow compatibility ledger
 
+## Related standard incidents, 22 November 2026
+
+OS-ITSM-INC-02 covers linking existing incident reports, coordinating holds and resolution, and collecting an employee decision through their receipt. A staff reopen on the parent and an employee reopen have different effects. The Brazil review identified additional gaps in timed auto-closure, resolution-email follow-up and scheduled stakeholder communications. Incident Management retains 0.75 in the 151-area assessment. [Workflow, permissions and reference scope](related-incidents.md)
+
 ## Core service desk, 21 November 2026
 
 OS-ITSM-PRB-01 connects Incident Management, Problem Management and Knowledge Center. Previously the incident desk could read the current workaround. Coordinators can now communicate a specific edition, collect attributable outcomes, assign required follow-up after failure, and send reviewed known-error guidance through the existing knowledge publication workflow. Permission changes, concurrent sends, withdrawn guidance, draft conflicts and guarded publication are covered by the acceptance suite. Core scope maps to OS-PARITY-02 and OS-PARITY-04. The three product scores retain their previous bands. [Operator guide and limits](problem-response.md)
