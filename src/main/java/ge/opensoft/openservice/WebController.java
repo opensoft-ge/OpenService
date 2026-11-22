@@ -590,6 +590,30 @@ public class WebController {
             }else result=RecordScopes.view(c.db,table,id,c.arguments());
             return api?json(map("result",result),200):view(c,"record-scope",map("table",table,"boundary",result,"query",c.arguments().getOrDefault("q",""),"scopePath","/admin/record-scopes/"+table+"/"+id));
         }
+        Matcher standard=Pattern.compile("/(?:api/openservice/)?standard-changes(?:/([0-9a-f]{32}))?").matcher(path);
+        if (standard.matches()) {
+            method(method,"GET","POST");
+            c.uniqueQuery();
+            String template=Objects.toString(standard.group(1),"");
+            boolean api=path.startsWith("/api/");
+            if(method.equals("POST")) {
+                c.noQuery();
+                Object input;
+                if(api) input=body(c);
+                else { var form=new LinkedHashMap<String,Object>(c.arguments()); form.remove("csrf"); input=form; }
+                var result=StandardChanges.change(c.db,template,c.user,input);
+                if(api) return json(map("result",result),200);
+                if(result.containsKey("change_id")) return redirect("/record/change_request/"+result.get("change_id"));
+                return redirect("/standard-changes/"+result.get("id"));
+            }
+            Map<String,Object> result;
+            if(template.isEmpty()) {
+                TypedFields.require(Set.of("after").containsAll(c.arguments().keySet()),"Only after is supported");
+                result=StandardChanges.catalog(c.db,c.parameter("after",""));
+            } else { c.noQuery(); result=StandardChanges.detail(c.db,template); }
+            return api ? json(map("result",result),200) : view(c,template.isEmpty()?"standard-changes":"standard-change",
+                    map("table","change_request","catalog",result,"emptySpec",Map.of(),"newline","\n"));
+        }
         Matcher changePlan=Pattern.compile("/(?:record|api/openservice)/change_request/([0-9a-f]{32})/plan").matcher(path);
         if(changePlan.matches()){
             method(method,"GET","POST");c.noQuery();c.uniqueQuery();String id=changePlan.group(1);boolean api=path.startsWith("/api/");Map<String,Object> result;

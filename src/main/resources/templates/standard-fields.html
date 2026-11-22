@@ -1,0 +1,11 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="procedure(spec)">
+<label>Procedure name<input name="title" required maxlength="160" th:value="${spec.get('title')}"></label>
+<label>Implementation steps<textarea name="implementation" rows="3" required maxlength="4000" th:text="${spec.get('implementation')}"></textarea></label>
+<label>Expected impact<textarea name="impact" required maxlength="4000" th:text="${spec.get('impact')}"></textarea></label>
+<label>Backout plan<textarea name="backout" required maxlength="4000" th:text="${spec.get('backout')}"></textarea></label>
+<label>Verification plan<textarea name="test" required maxlength="4000" th:text="${spec.get('test')}"></textarea></label>
+<label>Impact score (1–5)<input type="number" name="impact_score" min="1" max="5" required th:value="${spec.getOrDefault('impact_score',1)}"></label>
+<label>Likelihood (1–5)<input type="number" name="likelihood" min="1" max="5" required th:value="${spec.getOrDefault('likelihood',1)}"></label>
+<label>Required tasks, one per line in execution order<textarea name="tasks" rows="3" required maxlength="2000" th:text="${spec.containsKey('tasks') ? #strings.listJoin(spec.tasks,newline) : ''}"></textarea></label>
+<label>Reason for this proposal<textarea name="reason" required maxlength="2000"></textarea></label>
+</th:block>

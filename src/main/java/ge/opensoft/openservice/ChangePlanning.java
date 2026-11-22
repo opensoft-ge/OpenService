@@ -30,7 +30,8 @@ final class ChangePlanning {
         var item=record(db,id);var plan=plan(db,id);var notes=object(plan.get("detail"));
         boolean current=Boolean.TRUE.equals(notes.get("ready")) && object(notes.get("snapshot")).equals(snapshot(db,item));
         var shown=new LinkedHashMap<>(notes);shown.remove("snapshot");
-        return map("change",FieldAccess.serialize(db,item),"revision",plan.get("revision"),"plan",shown,"current",current,"editable",Set.of("draft","rejected").contains(object(item.get("data")).get("state")),"can_rework","admin".equals(db.viewerRole) && reworkAllowed(db,item,"rejected"));
+        var source=db.one("SELECT o.template_id,o.version,v.reviewer,v.reviewed FROM os_standard_order o JOIN os_standard_version v ON v.template_id=o.template_id AND v.version=o.version WHERE o.change_id=?",id);
+        return map("standard_source",source,"change",FieldAccess.serialize(db,item),"revision",plan.get("revision"),"plan",shown,"current",current,"editable",Set.of("draft","rejected").contains(object(item.get("data")).get("state")),"can_rework","admin".equals(db.viewerRole) && reworkAllowed(db,item,"rejected"));
     }
 
     static Map<String,Object> save(Store.Db db,String id,Object input) throws SQLException {

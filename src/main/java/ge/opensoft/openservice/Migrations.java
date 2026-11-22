@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 108;
+    static final int VERSION = 109;
 
     private Migrations() {}
 
@@ -886,6 +886,12 @@ final class Migrations {
             addColumn(db,"os_approval","cover_id","VARCHAR(32) NOT NULL DEFAULT ''");
             db.update("CREATE INDEX IF NOT EXISTS os_covered_decisions ON os_approval(cover_id,decided_at) WHERE cover_id<>''");
             db.update("INSERT INTO os_migration(version,name) VALUES(108,?)","dated approval coverage and decision attribution");
+        }
+        if (version < 109) {
+            db.update("CREATE TABLE IF NOT EXISTS os_standard_template (id VARCHAR(32) PRIMARY KEY, group_id VARCHAR(32) NOT NULL, latest INTEGER NOT NULL, active_version INTEGER NOT NULL, retired INTEGER NOT NULL)");
+            db.update("CREATE TABLE IF NOT EXISTS os_standard_version (template_id VARCHAR(32) NOT NULL REFERENCES os_standard_template(id), version INTEGER NOT NULL, kind VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL, title VARCHAR(160) NOT NULL, definition TEXT NOT NULL, author_id VARCHAR(32) NOT NULL, author VARCHAR(80) NOT NULL, reason TEXT NOT NULL, created VARCHAR(40) NOT NULL, reviewer_id VARCHAR(32) NOT NULL DEFAULT '', reviewer_revision BIGINT NOT NULL DEFAULT -1, reviewer VARCHAR(80) NOT NULL DEFAULT '', decision TEXT NOT NULL DEFAULT '', reviewed VARCHAR(40) NOT NULL DEFAULT '', PRIMARY KEY(template_id,version))");
+            db.update("CREATE TABLE IF NOT EXISTS os_standard_order (operator_id VARCHAR(32) NOT NULL, request_key VARCHAR(32) NOT NULL, template_id VARCHAR(32) NOT NULL, version INTEGER NOT NULL, change_id VARCHAR(32) NOT NULL UNIQUE, approval_revision INTEGER NOT NULL, PRIMARY KEY(operator_id,request_key), FOREIGN KEY(template_id,version) REFERENCES os_standard_version(template_id,version))");
+            db.update("INSERT INTO os_migration(version,name) VALUES(109,?)","standard change catalog proposals and pinned orders");
         }
     }
 

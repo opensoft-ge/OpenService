@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<a href="/standard-changes">Standard change catalog</a><h1 th:text="${catalog.latest.title}"></h1>
+<section class="panel" th:if="${catalog.active!=null}"><h2 th:text="|Published edition ${catalog.active.version}|"></h2>
+<h3 th:text="${catalog.active.title}"></h3>
+<p th:text="|Approved by ${catalog.active.reviewer} · Fulfilled by ${catalog.template.group_name}|"></p>
+<dl><dt>Implementation</dt><dd th:text="${catalog.active.definition.implementation}"></dd><dt>Expected impact</dt><dd th:text="${catalog.active.definition.impact}"></dd>
+<dt>Backout</dt><dd th:text="${catalog.active.definition.backout}"></dd><dt>Verification</dt><dd th:text="${catalog.active.definition.test}"></dd></dl><ol><li th:each="step : ${catalog.active.definition.tasks}" th:text="${step}"></li></ol>
+<form method="post" th:if="${catalog.can_edit}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="order">
+<input type="hidden" name="version" th:value="${catalog.active.version}"><input type="hidden" name="key" th:value="${catalog.request_key}"><button class="button primary">Create change request</button></form></section>
+<p th:if="${catalog.template.retired==1}">This procedure has been retired.</p>
+<section class="panel" th:if="${catalog.latest.status=='pending'}"><h2>Proposal awaiting review</h2><p th:text="|Edition ${catalog.latest.version} · ${catalog.latest.kind} · submitted by ${catalog.latest.author}|"></p>
+<p th:text="${catalog.latest.reason}"></p><dl><dt>Implementation</dt><dd th:text="${catalog.latest.definition.implementation}"></dd><dt>Impact</dt><dd th:text="${catalog.latest.definition.impact}"></dd>
+<dt>Backout</dt><dd th:text="${catalog.latest.definition.backout}"></dd><dt>Verification</dt><dd th:text="${catalog.latest.definition.test}"></dd>
+<dt>Risk inputs</dt><dd th:text="|${catalog.latest.definition.impact_score} impact × ${catalog.latest.definition.likelihood} likelihood|"></dd>
+<dt>Fulfillment team</dt><dd th:text="${catalog.template.group_name}"></dd></dl>
+<ol><li th:each="step : ${catalog.latest.definition.tasks}" th:text="${step}"></li></ol>
+<form method="post" class="record-form" th:if="${catalog.reviewable and catalog.can_edit}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="version" th:value="${catalog.latest.version}">
+<label>Review decision reason<textarea name="decision" maxlength="2000" required></textarea></label><div><button class="button primary" name="operation" value="approve">Approve proposal</button> <button class="button secondary" name="operation" value="reject">Reject proposal</button></div></form></section>
+<section class="panel" th:if="${catalog.can_edit and catalog.latest.status!='pending' and catalog.template.retired==0}"><h2>Change this procedure</h2>
+<details><summary>Propose a revision</summary><form class="record-form" method="post"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="revise">
+<input type="hidden" name="version" th:value="${catalog.latest.version}"><th:block th:replace="~{standard-fields :: procedure(${catalog.latest.definition})}"></th:block>
+<button class="button">Submit revision</button></form></details>
+<details th:if="${catalog.active!=null}"><summary>Request retirement</summary><form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="retire">
+<input type="hidden" name="version" th:value="${catalog.latest.version}"><label>Reason for retirement<textarea required name="reason" maxlength="2000"></textarea></label><button class="button">Submit retirement</button></form></details></section>
+<section class="panel"><h2>Proposal history</h2><details th:each="entry : ${catalog.history}"><summary th:text="|Edition ${entry.version} · ${entry.kind} · ${entry.status}|"></summary>
+<p th:text="|${entry.author} · ${entry.created} · ${entry.reason}|"></p><p th:if="${entry.reviewer!=''}" th:text="|${entry.reviewer} · ${entry.reviewed} · ${entry.decision}|"></p>
+<p th:text="${entry.definition.implementation}"></p><p th:text="${entry.definition.backout}"></p><p th:text="${entry.definition.test}"></p></details></section>
+</main></html>

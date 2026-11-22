@@ -1,5 +1,11 @@
 # ServiceNow compatibility ledger
 
+## Standard change catalog, 22 November 2026
+
+**OS-ITSM-CHG-STD-01**, within OS-PARITY-02, connects proposal, independent review, publication, change creation, execution and retirement. The change plan cites its source edition and reviewer. Concurrent submissions with the same order key return one native change. Installation-specific approvals can keep the generated change in review. The Change Management assessment remains 0.50 for connected workflows. [OpenService workflow](standard-changes.md) · [ServiceNow catalog](https://www.servicenow.com/docs/r/it-service-management/change-management/c_StandardChangeCatalogPlugin.html) · [Ordering a change](https://www.servicenow.com/docs/r/it-service-management/change-management/t_RaiseNewStdCngeFmTempl.html)
+
+OS-ITSM-CHG-STD-02 and 03 track attachment, template-field and audience controls. Model-specific flows, delegated change-team administration and permission-aware AI change summaries also remain open. The comparison uses public Brazil documentation. [Catalog properties](https://www.servicenow.com/docs/r/it-service-management/change-management/t_ConfigureTheStandardChangeCatalog.html) · [Attachment behavior](https://www.servicenow.com/docs/r/it-service-management/change-management/attach-files-change-templates.html) · [Team roles](https://www.servicenow.com/docs/r/it-service-management/configure-team-roles-for-change-management.html) · [Change summaries](https://www.servicenow.com/docs/r/it-service-management/now-assist-for-it-service-management-itsm/summarize-change-now-assist.html)
+
 ## Dated approval coverage, 22 November 2026
 
 **OS-ITSM-APR-03**, OS-PARITY-02 and OS-PARITY-08, extends individual reassignment with a leave period, record-type scope, a personal queue, current-authority checks and attributable substitute decisions. The [operator guide](approval-coverage.md) follows a single catalog order through the review and native fulfillment gate. This closes the dated internal peer-review journey. Request Management retains its existing product-area score.

@@ -1,5 +1,11 @@
 # OpenService adoption roadmap and build order
 
+## Standard change catalog, 22 November 2026
+
+**OS-ITSM-CHG-STD-01** connects a reviewed procedure to a real change request, its plan, team tasks and closure. An administrator independent of the author approves publication, revision or retirement. Each order retains its accepted edition, and the desk's approval policy governs execution. [Operator journey](standard-changes.md)
+
+**OS-ITSM-CHG-STD-02** remains open for controlled attachment copying and mandatory or locked template fields. **OS-ITSM-CHG-STD-03** covers catalog audience eligibility and the operator's preview of who can order. For 02, verify that an approved attachment and locked field survive a later template edit and that files follow the destination record’s access policy. For 03, evaluate two staff members with different eligibility and repeat the order after group membership changes. The next core desk candidates are incident closure policy and conditional approval coverage. For the catalog workstream, the next candidate is draft isolation for a live offering.
+
 ## Approval coverage, 22 November 2026
 
 **OS-ITSM-APR-03** delivers the dated, noncascading approval workflow previously tracked under OS-PARITY-02/08. The desk can fulfill an employee's catalog request after an eligible substitute decides for an absent reviewer. Both participants can inspect the outcome after the window ends. [Workflow and scope](approval-coverage.md)

@@ -14,6 +14,30 @@ import java.util.*;
 import java.util.concurrent.*;
 
 class MigrationsTest {
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void standardCatalogPreservesExistingChangesAcrossRestarts(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String record,group,proposal;
+        try(var db=new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            record=PlatformFoundationTest.record(db,"change_request","Existing release");
+            group=PlatformFoundationTest.record(db,"sys_user_group","Operations team");
+            for(String table:List.of("os_standard_order","os_standard_version","os_standard_template"))
+                db.update("DROP TABLE "+table);
+            db.update("DELETE FROM os_migration WHERE version>=109"); db.connection.commit();
+        }
+        try(var db=new Store(env).open()) {
+            var admin=ApprovalTest.as(db,"admin");
+            assertNull(ChangePlanning.detail(db,record).get("standard_source"));
+            proposal=StandardChanges.change(db,"",admin,StandardChangeAcceptance.spec(group)).get("id").toString();db.connection.commit();
+        }
+        try(var db=new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            assertEquals("pending",Values.object(StandardChanges.detail(db,proposal).get("latest")).get("status"));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=109"));
+        }
+    }
+
     private static void dropBriefings(Store.Db db) throws SQLException {
         for (String table : List.of("os_brief_delivery","os_brief_edition","os_brief_recipient","os_briefing"))
             db.update("DROP TABLE "+table);
@@ -33,7 +57,7 @@ class MigrationsTest {
             db.update("DROP INDEX os_covered_decisions");
             db.update("ALTER TABLE os_approval DROP COLUMN covered_for");
             db.update("ALTER TABLE os_approval DROP COLUMN cover_id");
-            db.update("DELETE FROM os_migration WHERE version=108");
+            db.update("DELETE FROM os_migration WHERE version>=108");
             db.connection.commit();
         }
         try(var db=new Store(env).open()){

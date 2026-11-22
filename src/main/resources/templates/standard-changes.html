@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<a href="/workspace/change_request">Changes</a><h1>Standard change catalog</h1>
+<section class="panel"><h2>Team procedures</h2>
+<p th:if="${catalog.templates.isEmpty()}">No templates are available on this page.</p>
+<ul><li th:each="entry : ${catalog.templates}"><a th:href="@{/standard-changes/{id}(id=${entry.id})}" th:text="${entry.title}"></a>
+<span th:text="${entry.retired==1 ? 'Retired' : (entry.active_version==0 ? 'Unpublished' : 'Published edition '+entry.active_version)}"></span>
+<span th:if="${entry.status=='pending'}"> · Awaiting review</span></li></ul>
+<a th:if="${!catalog.next.isEmpty()}" th:href="@{/standard-changes(after=${catalog.next})}">More procedures</a></section>
+<section class="panel" th:if="${catalog.can_edit}"><h2>Propose a procedure</h2>
+<form class="record-form" method="post" action="/standard-changes"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="propose">
+<label>Fulfillment team<input name="group_id" required maxlength="32" list="standard-teams" placeholder="Team record ID"></label>
+<datalist id="standard-teams"><option th:each="team : ${catalog.groups}" th:value="${team.sys_id}" th:text="${team.getOrDefault('short_description','Team')}"></option></datalist>
+<th:block th:replace="~{standard-fields :: procedure(${emptySpec})}"></th:block>
+<button class="button primary">Submit proposal</button></form></section>
+</main></html>

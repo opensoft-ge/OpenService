@@ -289,6 +289,7 @@ public final class Service {
                 throw new Failure(409, "Transition is not allowed");
             if (table.equals("change_request")
                     && List.of("approved", "rejected").contains(payload.get("state"))
+                    && !StandardChanges.consumeApproval(db,item,payload.get("state"))
                     && !role.equals("admin"))
                 throw new Failure(403, "An administrator must approve or reject changes");
             TypedFields.transition(definition, payload.get("state"), role);
