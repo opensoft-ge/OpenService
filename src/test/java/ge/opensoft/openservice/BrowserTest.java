@@ -28,6 +28,7 @@ class BrowserTest {
 
     @Test void standardChangeCatalogJourney() throws Exception { StandardChangeBrowserAcceptance.run(this); }
     @Test void timedApprovalCoverageJourney() throws Exception { ApprovalCoverageBrowserAcceptance.run(this); }
+    @Test void callerInformationHandoff() throws Exception { CallerInformationBrowserAcceptance.run(this); }
     @Test void incidentResolutionWindow() throws Exception { IncidentClosureBrowserAcceptance.run(this); }
     @Test void standardIncidentFamilyJourney() throws Exception { IncidentFamilyBrowserAcceptance.run(this); }
 
@@ -1577,7 +1578,7 @@ class BrowserTest {
     @Test
     void accountOnboardingRecordLifecycleMigrationAndResponsiveLayout() throws Exception {
         try (var db = store.open()) {
-            for (String table : List.of("os_incident_followup", "os_incident_timer", "os_report_reply",
+            for (String table : List.of("os_caller_request", "os_incident_followup", "os_incident_timer", "os_report_reply",
                     "os_reported_incident", "os_starter_desk", "os_attachment", "os_event", "os_record"))
                 db.update("DELETE FROM " + table);
             db.update("UPDATE os_incident_close_policy SET revision=0, days=0, basis='resolution', calendar='calendar', owner_id='', auth_revision=0");

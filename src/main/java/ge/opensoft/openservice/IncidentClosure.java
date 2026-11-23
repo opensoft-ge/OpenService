@@ -214,6 +214,7 @@ final class IncidentClosure {
         var receipt = EmployeeIncidents.detail(db, id);
         receipt.putAll(
                 map(
+                        "caller_response", null,
                         "closure_due",
                         null,
                         "previous_report",
@@ -223,6 +224,13 @@ final class IncidentClosure {
                         "can_followup",
                         false));
         if (!FieldAccess.allowed(db, Service.schema(db, "incident"), "state")) return receipt;
+        if (Boolean.TRUE.equals(receipt.get("comments_allowed"))) {
+            var waiting = db.one("SELECT attempts,max_attempts,next_at FROM os_caller_request WHERE incident_id=? AND answered=0 AND problem=''",id);
+            if (waiting != null) {
+                waiting.put("next_check",display(waiting.remove("next_at")));
+                receipt.put("caller_response",waiting);
+            }
+        }
         var timer = db.one("SELECT due_at FROM os_incident_timer WHERE incident_id=?", id);
         if (timer != null) receipt.put("closure_due", display(timer.get("due_at")));
         var next = db.one("SELECT followup_id FROM os_incident_followup WHERE original_id=?", id);

@@ -1,10 +1,14 @@
 # ServiceNow compatibility ledger
 
+## Requests for incident caller information, 23 November 2026
+
+**OS-ITSM-INC-CALLER-01** covers ordinary employee-reported incidents. The agent's public question starts a durable inbox schedule. A reporter's answer resumes work, and no response after the final wait permits native resolution. Changes to permissions, notifications or workflow rules can suspend processing. This deepens Incident Management within its existing 0.75 score. **OS-ITSM-INC-CALLER-02** retains inbound email, local holiday calendars and conversational response channels. The comparison targets Brazil Patch 2. [OpenService walkthrough](caller-information.md) · [ServiceNow incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html)
+
 ## Ordinary incident resolution and closure, 23 November 2026
 
 **OS-ITSM-INC-CLOSE-01**, OS-PARITY-02/08, connects desk resolution, an employee decision window, scheduled closure, and a linked report after recurrence. It extends the existing incident-family and reporter workflows. The policy is opt-in, permission checked at execution and prospective. The mobile portal and both database backends exercise the journey. Incident Management retains its 0.75 depth estimate. [Operator workflow, verification and limits](incident-closure.md) · [Brazil incident closure](https://www.servicenow.com/docs/r/it-service-management/incident-management/configure-incident-auto-close.html) · [Reopening incidents](https://www.servicenow.com/docs/r/it-service-management/incident-management/reopening-incident.html)
 
-The release review also covered major-incident closure, state synchronization, assignment tasks, AI-assisted resolution notes and the Brazil caller-response automation. OS-ITSM-INC-CLOSE-02 tracks inbound resolution-email processing and field selection. OS-ITSM-INC-CALLER-01 tracks timed caller reminders and resolution after repeated unanswered requests. Both remain open. [Brazil incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html) · [Incident properties](https://www.servicenow.com/docs/r/it-service-management/incident-management/incident-management-properties.html)
+The release review also covered major-incident closure, state synchronization, assignment tasks, AI-assisted resolution notes and the Brazil caller-response automation. OS-ITSM-INC-CLOSE-02 tracks inbound resolution-email processing and field selection. OS-ITSM-INC-CALLER-01 tracks timed caller reminders and resolution after repeated unanswered requests. The caller workflow is covered by the subsequent portal implementation above. [Brazil incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html) · [Incident properties](https://www.servicenow.com/docs/r/it-service-management/incident-management/incident-management-properties.html)
 
 ## Catalog Builder checkout and publication, 23 November 2026
 

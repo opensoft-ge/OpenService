@@ -39,6 +39,7 @@ final class WorkWorker {
                 GrantIndicators.tick(db,System.currentTimeMillis());
                 MajorBriefings.remind(db,System.currentTimeMillis());
                 IncidentClosure.tick(db,System.currentTimeMillis());
+                CallerInformation.tick(db,System.currentTimeMillis());
                 PreventiveMaintenance.tick(db,System.currentTimeMillis());
                 SupportConversations.cleanup(db);
                 ReportMeasurements.cleanup(db);

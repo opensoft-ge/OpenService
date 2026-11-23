@@ -2445,18 +2445,24 @@ final class ServiceDeliveryAcceptance {
         String design = decision(h, id()),
                 offering = offering(h, "Provision"),
                 group = h.add("sys_user_group").get("sys_id").toString();
+        Map<String, Object> original;
         try (var db = h.store.open()) {
-            var schema = Service.schema(db, "incident");
-            var rules = new LinkedHashMap<>(TypedFields.rules(schema));
-            rules.put("assignment_group", map("type", "reference", "target", "sys_user_group"));
-            schema.put("field_rules", rules);
-            db.update(
-                    "UPDATE os_schema SET definition="
-                            + db.jsonParameter()
-                            + " WHERE name='incident'",
-                    JSON.writeValueAsString(schema));
-            db.connection.commit();
+            original = Service.schema(db, "incident");
         }
+        var schema = new LinkedHashMap<>(original);
+        var rules = new LinkedHashMap<>(TypedFields.rules(original));
+        rules.put("assignment_group", map("type", "reference", "target", "sys_user_group"));
+        schema.put("field_rules", rules);
+        try {
+            ReferencePickerAcceptance.writeSchema(h, "incident", schema);
+            exerciseRecordTrigger(h, design, offering, group);
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
+    private static void exerciseRecordTrigger(
+            WorkflowSupport h, String design, String offering, String group) throws Exception {
         post(
                 h,
                 "designer",

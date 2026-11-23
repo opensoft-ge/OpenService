@@ -3,6 +3,7 @@
 <a class="back-link" th:href="@{/record/incident/{id}(id=${family.incident.sys_id})}">Back to incident</a>
 <section class="page-heading"><div><p th:text="${family.incident.number}"></p><h1>Related incidents</h1>
 <p th:text="${family.incident.getOrDefault('short_description','')}"></p></div></section>
+<th:block th:replace="~{caller-information :: request}"></th:block>
 <section class="panel"><h2>Incident relationships</h2>
 <p th:if="${family.parent!=null}">Parent incident
 <a th:href="@{/record/incident/{id}/family(id=${family.parent.sys_id})}" th:text="${family.parent.number}"></a></p>

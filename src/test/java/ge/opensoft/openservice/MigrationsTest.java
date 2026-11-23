@@ -15,6 +15,41 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void callerReminderUpgradePreservesManualHolds(boolean postgres) throws Exception {
+        var env=configuration(postgres); String manual, reported;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            manual=PlatformFoundationTest.record(db,"incident","Manual hold before upgrade");
+            Service.update(db,"incident",Service.record(db,"incident",manual),Values.map("state","2"),"admin","admin",null);
+            Service.update(db,"incident",Service.record(db,"incident",manual),Values.map("state","3"),"admin","admin",null,"caller");
+            db.update("DROP TABLE os_caller_request");
+            db.update("DELETE FROM os_migration WHERE version=112"); db.connection.commit();
+        }
+        long due;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            assertEquals(0,db.count("SELECT COUNT(*) FROM os_caller_request"));
+            assertEquals("caller",db.one("SELECT reason FROM os_incident_hold WHERE incident_id=?",manual).get("reason"));
+            StarterDesk.install(db);
+            Service.createAccount(db,Values.map("name","MigrationReporter","role","requester","password",WorkflowSupport.PASSWORD));
+            ApprovalTest.as(db,"MigrationReporter");
+            reported=EmployeeIncidents.create(db,"MigrationReporter",Values.map("short_description","Post-upgrade report","description","Waiting","key",Values.id())).get("incident_id").toString();
+            PlatformFoundationTest.bind(db);
+            Service.update(db,"incident",Service.record(db,"incident",reported),Values.map("state","2"),"admin","admin",null);
+            CallerInformation.ask(db,reported,"admin",Values.map("operation","ask_caller","revision",Service.record(db,"incident",reported).get("revision"),"question","Which office?","max_attempts",2,"wait_days",1),System.currentTimeMillis());
+            due=((Number)db.one("SELECT next_at FROM os_caller_request WHERE incident_id=?",reported).get("next_at")).longValue();
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            CallerInformation.tick(db,due); CallerInformation.tick(db,due);
+            assertEquals(2,db.one("SELECT attempts FROM os_caller_request WHERE incident_id=?",reported).get("attempts"));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=112"));
+            assertEquals("3",Values.object(Service.record(db,"incident",manual).get("data")).get("state"));
+            db.connection.commit();
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void incidentResolutionUpgradeIsProspective(boolean postgres) throws Exception {
         var env=configuration(postgres);
         String id;

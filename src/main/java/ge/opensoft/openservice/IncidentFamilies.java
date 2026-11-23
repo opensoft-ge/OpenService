@@ -98,6 +98,7 @@ final class IncidentFamilies {
         String state = Objects.toString(object(item.get("data")).get("state"));
         if (state.equals(before.get("state")) && explanation == null) return;
         String id = item.get("sys_id").toString();
+        db.update("DELETE FROM os_caller_request WHERE incident_id=?",id);
         db.update("DELETE FROM os_incident_hold WHERE incident_id=?",id);
         if (explanation != null) {
             if (state.equals("3")) {

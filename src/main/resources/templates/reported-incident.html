@@ -2,6 +2,9 @@
 <a class="back-link" href="/reported-incidents">Reported problems</a>
 <section class="page-heading"><div><span th:text="${report.number}"></span><h1 th:text="${report.summary}"></h1>
 <p>Status <strong th:text="${report.status}"></strong></p><p th:text="${report.details}"></p></div></section>
+<section class="panel" th:if="${report.caller_response != null}" th:with="wait=${report.caller_response}">
+<h2>The desk needs your reply</h2><p>Reply to the desk's question in Public replies. Inbox request <span th:text="${wait.attempts}"></span> of <span th:text="${wait.max_attempts}"></span>. Next check <time th:text="${wait.next_check}"></time>.</p>
+<p>After the final wait, the desk may resolve an unanswered report.</p></section>
 <section class="panel" th:if="${report.closure_due != null}"><h2>Resolution window</h2><p>This report is due for automatic closure at <time th:text="${report.closure_due}"></time>.</p></section>
 <p th:if="${report.previous_report != null}"><a th:href="@{/reported-incidents/{id}(id=${report.previous_report})}">View the original report</a></p>
 <p th:if="${report.next_report != null}"><a th:href="@{/reported-incidents/{id}(id=${report.next_report})}">View the follow-up report</a></p>

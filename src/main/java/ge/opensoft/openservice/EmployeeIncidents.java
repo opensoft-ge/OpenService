@@ -103,5 +103,6 @@ final class EmployeeIncidents {
         }
         db.update("INSERT INTO os_report_reply(incident_id,author,submission_key,body) VALUES(?,?,?,?)",id,db.viewerId,key,body);
         Service.audit(db,map("sys_id",id,"table","incident"),actor,"comment",map("body",body));
+        if ("requester".equals(db.viewerRole)) CallerInformation.replied(db,id,System.currentTimeMillis());
     }
 }

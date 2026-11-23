@@ -1019,10 +1019,13 @@ public class WebController {
             if (method.equals("POST")) {
                 Map<String,Object> input=api ? object(body(c)) : new LinkedHashMap<>(c.arguments());
                 if (!api) input.remove("csrf");
-                IncidentFamilies.command(c.db,incidentId,c.name(),input);
+                if ("ask_caller".equals(input.get("operation"))) CallerInformation.ask(c.db,incidentId,c.name(),input,System.currentTimeMillis());
+                else IncidentFamilies.command(c.db,incidentId,c.name(),input);
                 if (!api) return redirect(path);
             }
             var family=IncidentFamilies.page(c.db,incidentId);
+            family.put("local_worker_enabled",store.environment.getProperty("WORK_ENABLED",Boolean.class,false));
+            family.put("caller_request",CallerInformation.page(c.db,incidentId,object(family.get("incident"))));
             return api ? json(map("result",family),200) : view(c,"incident-family",map("table","incident","family",family));
         }
         Matcher majorIncident=Pattern.compile("/(record/incident|api/openservice/incidents)/([0-9a-f]{32})/major").matcher(path);

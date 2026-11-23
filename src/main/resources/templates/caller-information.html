@@ -1,0 +1,16 @@
+<!doctype html><html xmlns:th="http://www.thymeleaf.org" lang="en"><body><th:block th:fragment="request">
+<section class="panel" th:if="${family.caller_request.can_ask or family.caller_request.plan != null}">
+<h2>Request caller information</h2>
+<p th:unless="${family.local_worker_enabled}">The scheduled worker is disabled on this instance. A worker must be running for reminders and automatic resolution.</p>
+<form method="post" class="record-form" th:if="${family.caller_request.can_ask}">
+<input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="ask_caller"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
+<label>Question for the reporter<textarea name="question" maxlength="4000" required></textarea></label>
+<label>Total inbox requests, including the first<input type="number" min="1" max="5" name="max_attempts" value="3" required></label>
+<label>Weekdays to wait after each request<input type="number" min="1" max="30" name="wait_days" value="1" required></label>
+<p>The reporter's reply returns the incident to work. After the final wait, an unanswered incident is eligible for resolution. The scheduled worker counts weekdays in UTC.</p>
+<button class="button primary">Ask caller and put on hold</button></form>
+<div th:if="${family.caller_request.plan != null}" th:with="plan=${family.caller_request.plan}">
+<p th:text="${plan.answered == 1 ? 'Caller replied. Return to work is pending.' : 'Waiting for the reporter.'}"></p>
+<p>Inbox requests sent <span th:text="${plan.attempts}"></span> of <span th:text="${plan.max_attempts}"></span>. Next check <time th:text="${plan.next_check}"></time>.</p>
+<p role="status" th:if="${!plan.problem.isEmpty()}" th:text="${plan.problem}"></p></div>
+</section></th:block></body></html>

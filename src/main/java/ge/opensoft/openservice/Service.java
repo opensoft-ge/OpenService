@@ -358,6 +358,7 @@ public final class Service {
         db.update("DELETE FROM os_problem_link WHERE incident_id=? OR problem_id=?",item.get("sys_id"),item.get("sys_id"));
         db.update("DELETE FROM os_problem_analysis WHERE problem_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_change_plan WHERE change_id=?",item.get("sys_id"));
+        db.update("DELETE FROM os_caller_request WHERE incident_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_incident_timer WHERE incident_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_incident_followup WHERE original_id=? OR followup_id=?",item.get("sys_id"),item.get("sys_id"));
         db.update("DELETE FROM os_record_scope WHERE record_id=?",item.get("sys_id"));

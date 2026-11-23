@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 111;
+    static final int VERSION = 112;
 
     private Migrations() {}
 
@@ -905,6 +905,11 @@ final class Migrations {
             db.update("CREATE INDEX IF NOT EXISTS os_incident_due ON os_incident_timer(next_at,incident_id)");
             db.update("CREATE TABLE IF NOT EXISTS os_incident_followup(original_id VARCHAR(32) PRIMARY KEY, followup_id VARCHAR(32) NOT NULL UNIQUE)");
             db.update("INSERT INTO os_migration(version,name) VALUES(111,?)","incident resolution windows and linked follow-up reports");
+        }
+        if (version < 112) {
+            db.update("CREATE TABLE IF NOT EXISTS os_caller_request(incident_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE,owner_id VARCHAR(32) NOT NULL,auth_revision INTEGER NOT NULL,reporter VARCHAR(32) NOT NULL,attempts INTEGER NOT NULL,max_attempts INTEGER NOT NULL,wait_days INTEGER NOT NULL,next_at BIGINT NOT NULL,answered INTEGER NOT NULL,problem TEXT NOT NULL)");
+            db.update("CREATE INDEX IF NOT EXISTS os_caller_due ON os_caller_request(next_at,incident_id)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(112,?)","caller questions and durable incident reminders");
         }
     }
 

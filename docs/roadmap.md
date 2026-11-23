@@ -1,10 +1,14 @@
 # OpenService adoption roadmap and build order
 
+## Incident caller questions and reminders, 23 November 2026
+
+**OS-ITSM-INC-CALLER-01** delivers a desk question, dated inbox reminders, return to work on a reporter reply, and guarded resolution after the last unanswered request. The operator can see blocked work and resume it under current access. This round belongs to the core incident workstream (OS-PARITY-02/08). **OS-ITSM-INC-CALLER-02** tracks inbound email, team calendars and conversational responses. Other candidates include delegated catalog ownership and reader feedback on knowledge. [Run the caller workflow](caller-information.md)
+
 ## Ordinary incident closure, 23 November 2026
 
 **OS-ITSM-INC-CLOSE-01** connects incident resolution, employee review, automatic closure and a linked report for recurrence. Upgrades preserve previously resolved incidents. The native worker follows a versioned policy and retains each incident's original response window. [Desk and operator walkthrough](incident-closure.md)
 
-**OS-ITSM-INC-CLOSE-02** remains open for verified inbound resolution-email replies and a configurable, permission-checked selection of fields to copy to the new report. **OS-ITSM-INC-CALLER-01** tracks the separate Brazil workflow for a caller who has yet to provide information. Staff need dated reminders, cancellation on reply and automatic resolution after the configured number of attempts. Holiday schedules and permission-aware AI drafting of shareable resolution notes remain open.
+**OS-ITSM-INC-CLOSE-02** remains open for verified inbound resolution-email replies and a configurable, permission-checked selection of fields to copy to the new report. **OS-ITSM-INC-CALLER-01** tracks the separate Brazil workflow for a caller who has yet to provide information. The caller workflow described above now covers those outcomes in the authenticated portal. Holiday schedules and permission-aware AI drafting of shareable resolution notes remain open.
 
 ## Reviewed service catalog publication, 23 November 2026
 
