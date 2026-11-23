@@ -431,6 +431,7 @@ abstract class WorkflowSupport {
  @Test void eventEscalationCreatesOneReviewedPrivateCase() throws Exception { EventCasesAcceptance.run(this); }
  @Test void notificationBatchesAcknowledgeOnlyReviewedPersonalIds() throws Exception { NotificationBatchAcceptance.run(this); }
  @Test void configuredTableReadsApplyAcrossAllDataSurfaces() throws Exception { TableReadAcceptance.run(this); }
+ @Test void delegatedCatalogOffering() throws Exception { CatalogueAuthorAcceptance.run(this); }
  @Test void knowledgeCorrectionJourney() throws Exception { KnowledgeCorrectionAcceptance.run(this); }
  @Test void knowledgeFeedbackBindsPublicVersionsAndPrivateEditorialReviews() throws Exception { KnowledgeFeedbackAcceptance.run(this); }
  @Test void reportExportsRecheckCurrentViewerAndProtectSpreadsheetLabels() throws Exception { ReportExportAcceptance.run(this); }

@@ -15,6 +15,33 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest
+    @ValueSource(booleans = {false,true})
+    void delegatedAuthorsUpgradeKeepsExistingCheckouts(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        String item;
+        try(var db=new Store(env).open()){
+            var actor=ApprovalTest.as(db,"admin");
+            item=Catalogue.save(db,db.viewerId,"",CatalogueAcceptance.offering("Existing item",0,true)).get("offering_id").toString();
+            CatalogueDrafts.command(db,item,actor,Values.map("operation","checkout","revision",1));
+            db.update("DROP TABLE os_catalog_authority");
+            db.update("ALTER TABLE os_catalog_draft DROP COLUMN delegated_revision");
+            db.update("DELETE FROM os_migration WHERE version>=114");
+            db.connection.commit();
+            Migrations.apply(db);
+            assertEquals(0,db.count("SELECT COUNT(*) FROM os_catalog_authority"));
+            db.connection.rollback();
+            assertEquals(113,db.count("SELECT MAX(version) FROM os_migration"));
+        }
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            var checkout=Values.object(CatalogueDrafts.page(db,item).get("checkout"));
+            assertEquals(0,checkout.get("delegated_revision"));
+            assertEquals(true,checkout.get("authorized"));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=114"));
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void knowledgeCorrectionsUpgradeKeepsReviewedFeedback(boolean postgres) throws Exception {
         var env = configuration(postgres);
@@ -658,7 +685,7 @@ class MigrationsTest {
         var env=configuration(postgres);var store=new Store(env);
         try(var db=store.open()){
             db.update("DROP TABLE os_catalog_release_event");db.update("DROP TABLE os_catalog_draft");
-            db.update("DROP TABLE os_catalog_workflow_order");db.update("DROP TABLE os_catalog_workflow");db.update("DROP TABLE os_catalog_order");db.update("DROP TABLE os_offering");db.update("DELETE FROM os_migration WHERE version>=37");db.connection.commit();
+            db.update("DROP TABLE os_catalog_authority");db.update("DROP TABLE os_catalog_workflow_order");db.update("DROP TABLE os_catalog_workflow");db.update("DROP TABLE os_catalog_order");db.update("DROP TABLE os_offering");db.update("DELETE FROM os_migration WHERE version>=37");db.connection.commit();
             Migrations.apply(db);assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));db.connection.rollback();assertEquals(36,db.count("SELECT MAX(version) FROM os_migration"));
         }
         var upgraded=new Store(env);String offering,key=Values.id();

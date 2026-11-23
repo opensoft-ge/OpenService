@@ -1,0 +1,18 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page" th:with="live=${proposal.live},working=${proposal.working}">
+<a href="/catalogue-authoring">My assigned offerings</a>
+<section class="page-heading"><div><h1 th:text="${live.name}"></h1><p th:text="${'Published version '+live.revision}"></p></div></section>
+<section class="panel"><h2>Published description</h2><p class="knowledge-content" th:text="${live.description}"></p>
+<p th:if="${working==null and proposal.busy}" role="status">A working copy is already checked out. Contact the catalog publisher if it needs to be released.</p>
+<form method="post" class="record-form" th:unless="${proposal.busy}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="authority_revision" th:value="${live.authority_revision}"><input type="hidden" name="revision" th:value="${live.revision}"><button class="button primary" name="operation" value="checkout">Check out offering</button></form></section>
+<section class="panel" th:if="${working!=null}"><h2>Your working copy</h2>
+<form method="post" class="record-form" th:if="${working.state=='draft'}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="authority_revision" th:value="${live.authority_revision}"><input type="hidden" name="revision" th:value="${working.revision}"><input type="hidden" name="draft_id" th:value="${working.offering_id}">
+<label th:if="${live.scope=='name_description'}">Offering name<input name="name" required maxlength="160" th:value="${working.name}"></label>
+<label>Draft description<textarea name="description" required maxlength="4000" th:text="${working.description}"></textarea></label>
+<button class="button" name="operation" value="save">Save working copy</button></form>
+<div th:if="${working.state=='review'}" role="status"><p>Awaiting independent publication review</p><p th:text="${working.name}"></p><p class="knowledge-content" th:text="${working.description}"></p></div>
+<form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="authority_revision" th:value="${live.authority_revision}"><input type="hidden" name="revision" th:value="${working.revision}"><input type="hidden" name="draft_id" th:value="${working.offering_id}"><label>Review reason<textarea required name="reason" maxlength="2000"></textarea></label>
+<button class="button primary" th:if="${working.state=='draft'}" name="operation" value="submit">Submit to publisher</button>
+<button class="button" th:if="${working.state=='review'}" name="operation" value="withdraw">Withdraw from review</button></form></section>
+<section class="panel" th:if="${proposal.decision!=null}"><h2>Publisher decision</h2><p th:switch="${proposal.decision.operation}">
+<span th:case="'return'">Returned for changes</span><span th:case="'publish'">Published</span><span th:case="'discard'">Working copy discarded</span></p>
+<p class="knowledge-content" th:text="${proposal.decision.reason}"></p></section></main></html>

@@ -54,6 +54,7 @@ final class CatalogueDrafts {
             if (!id.equals(draft.get("live_id")))
                 throw new Failure(404, "Open the release on the original offering");
             working = version(db, draft.get("draft_id").toString());
+            draft.put("authorized", CatalogueAuthors.authorized(db, id, draft));
         }
         return map(
                 "live",
@@ -74,7 +75,7 @@ final class CatalogueDrafts {
     private static void copyWorkflow(Store.Db db, String from, String to) throws SQLException {
         db.update(
                 "INSERT INTO os_catalog_workflow(offering_id,enabled,steps) SELECT ?,enabled,steps"
-                    + " FROM os_catalog_workflow WHERE offering_id=?",
+                        + " FROM os_catalog_workflow WHERE offering_id=?",
                 to,
                 from);
     }
@@ -99,6 +100,69 @@ final class CatalogueDrafts {
         }
     }
 
+    static String createCopy(
+            Store.Db db, String id, Map<String, Object> actor, int liveRevision, int grantRevision)
+            throws SQLException {
+        String copy = id();
+        db.update(
+                "INSERT INTO"
+                    + " os_offering(offering_id,name,description,active,revision,group_id,fulfilment_group_id,questions)"
+                    + " SELECT ?,name,description,0,1,group_id,fulfilment_group_id,questions FROM"
+                    + " os_offering WHERE offering_id=?",
+                copy,
+                id);
+        copyWorkflow(db, id, copy);
+        db.update(
+                "INSERT INTO"
+                    + " os_catalog_draft(live_id,draft_id,base_revision,owner_id,owner_name,state,delegated_revision)"
+                    + " VALUES(?,?,?,?,?,'draft',?)",
+                id,
+                copy,
+                liveRevision,
+                db.viewerId,
+                actor.get("name"),
+                grantRevision);
+        return copy;
+    }
+
+    static void reviewState(Store.Db db, String id, String copy, String state) throws SQLException {
+        db.update("UPDATE os_catalog_draft SET state=? WHERE live_id=?", state, id);
+        db.update("UPDATE os_offering SET revision=revision+1 WHERE offering_id=?", copy);
+    }
+
+    static void event(
+            Store.Db db,
+            String id,
+            String copy,
+            String op,
+            Map<String, Object> actor,
+            int liveRevision,
+            int revision,
+            String reason)
+            throws SQLException {
+        db.update(
+                "INSERT INTO"
+                    + " os_catalog_release_event(live_id,seq,draft_id,operation,actor_id,actor_name,live_revision,draft_revision,reason,occurred)"
+                    + " SELECT ?,COALESCE(MAX(seq),0)+1,?,?,?,?,?,?,?,? FROM"
+                    + " os_catalog_release_event WHERE live_id=?",
+                id,
+                copy,
+                op,
+                db.viewerId,
+                actor.get("name"),
+                liveRevision,
+                revision,
+                reason,
+                now(),
+                id);
+        SecurityEvents.record(
+                db,
+                db.viewerId,
+                db.viewerId,
+                "catalogue.release_" + op,
+                map("offering_id", id, "draft_id", copy, "offering_revision", liveRevision));
+    }
+
     static Map<String, Object> command(
             Store.Db db, String id, Map<String, Object> actor, Object input) throws SQLException {
         EnterpriseData.lock(db);
@@ -117,24 +181,7 @@ final class CatalogueDrafts {
                     "Provide the offering revision");
             ProblemInvestigations.revision(body.get("revision"), liveRevision);
             if (draft != null) throw new Failure(409, "A working copy already exists");
-            copy = id();
-            db.update(
-                    "INSERT INTO"
-                        + " os_offering(offering_id,name,description,active,revision,group_id,fulfilment_group_id,questions)"
-                        + " SELECT ?,name,description,0,1,group_id,fulfilment_group_id,questions"
-                        + " FROM os_offering WHERE offering_id=?",
-                    copy,
-                    id);
-            copyWorkflow(db, id, copy);
-            db.update(
-                    "INSERT INTO"
-                        + " os_catalog_draft(live_id,draft_id,base_revision,owner_id,owner_name,state)"
-                        + " VALUES(?,?,?,?,?,'draft')",
-                    id,
-                    copy,
-                    liveRevision,
-                    db.viewerId,
-                    actor.get("name"));
+            copy = createCopy(db, id, actor, liveRevision, 0);
             reason = "";
             revision = 1;
         } else {
@@ -171,12 +218,7 @@ final class CatalogueDrafts {
                     if (review == submitting)
                         throw new Failure(409, "The working copy is in a different review state");
                     if (submitting) validateDependencies(db, working);
-                    db.update(
-                            "UPDATE os_catalog_draft SET state=? WHERE live_id=?",
-                            review ? "draft" : "review",
-                            id);
-                    db.update(
-                            "UPDATE os_offering SET revision=revision+1 WHERE offering_id=?", copy);
+                    reviewState(db, id, copy, submitting ? "review" : "draft");
                 }
                 case "publish", "return" -> {
                     if (owner)
@@ -189,6 +231,11 @@ final class CatalogueDrafts {
                                 "UPDATE os_offering SET revision=revision+1 WHERE offering_id=?",
                                 copy);
                     } else {
+                        if (!Boolean.TRUE.equals(info.get("authorized")))
+                            throw new Failure(
+                                    409,
+                                    "Authoring authority changed. Discard this working copy and"
+                                        + " request a new review.");
                         validateDependencies(db, working);
                         ProblemInvestigations.revision(info.get("base_revision"), liveRevision);
                         db.update(
@@ -214,27 +261,7 @@ final class CatalogueDrafts {
                 default -> throw new Failure(400, "Unknown release operation");
             }
         }
-        db.update(
-                "INSERT INTO"
-                    + " os_catalog_release_event(live_id,seq,draft_id,operation,actor_id,actor_name,live_revision,draft_revision,reason,occurred)"
-                    + " SELECT ?,COALESCE(MAX(seq),0)+1,?,?,?,?,?,?,?,? FROM"
-                    + " os_catalog_release_event WHERE live_id=?",
-                id,
-                copy,
-                op,
-                db.viewerId,
-                actor.get("name"),
-                liveRevision,
-                revision,
-                reason,
-                now(),
-                id);
-        SecurityEvents.record(
-                db,
-                db.viewerId,
-                db.viewerId,
-                "catalogue.release_" + op,
-                map("offering_id", id, "draft_id", copy, "offering_revision", liveRevision));
+        event(db, id, copy, op, actor, liveRevision, revision, reason);
         return page(db, id);
     }
 }

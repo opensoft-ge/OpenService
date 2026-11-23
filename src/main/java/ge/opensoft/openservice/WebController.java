@@ -218,7 +218,7 @@ public class WebController {
                         && !path.matches(
                                 "/(?:account|api/openservice/me)/sessions/[0-9a-f]{32}/revoke")
                         && !(context.role().equals("requester")
-                                && (path.matches("/(?:api/openservice/)?reported-incidents(?:/[0-9a-f]{32})?") || path.matches("/(?:enterprise|api/openservice/enterprise)/(?:access|studio|sales|apps|guides|impact|licenses|assistant|workplace|walkup|suppliers)/global") || path.matches("/intake/[0-9a-f]{32}") || path.matches("/(?:record/customer_case|api/openservice/customer-cases)/[0-9a-f]{32}/resolution") || Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path) || path.matches("/(?:customer-service|api/openservice/customer-service)/entitlements/[0-9a-f]{32}") || path.matches("/(?:catalogue/[0-9a-f]{32}(?:/assistant)?|api/openservice/catalogue/[0-9a-f]{32}/(?:order|assistant))")))
+                                && (path.matches("/(?:api/openservice/)?reported-incidents(?:/[0-9a-f]{32})?") || path.matches("/(?:enterprise|api/openservice/enterprise)/(?:access|studio|sales|apps|guides|impact|licenses|assistant|workplace|walkup|suppliers)/global") || path.matches("/(?:api/openservice/)?catalogue-authoring/[0-9a-f]{32}") || path.matches("/intake/[0-9a-f]{32}") || path.matches("/(?:record/customer_case|api/openservice/customer-cases)/[0-9a-f]{32}/resolution") || Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path) || path.matches("/(?:customer-service|api/openservice/customer-service)/entitlements/[0-9a-f]{32}") || path.matches("/(?:catalogue/[0-9a-f]{32}(?:/assistant)?|api/openservice/catalogue/[0-9a-f]{32}/(?:order|assistant))")))
                         && !path.matches("/(?:record/[^/]+/[0-9a-f]{32}/collaboration|api/openservice/collaboration/[^/]+/[0-9a-f]{32})")
                         && !path.matches("/(?:employee-service|api/openservice/employee-service)/(?:services|cases)/[0-9a-f]{32}")
                         && !path.matches("/(?:knowledge|api/openservice/knowledge)/[0-9a-f]{32}/(?:feedback|assistant)")
@@ -1107,6 +1107,32 @@ public class WebController {
             var result=CatalogueEligibility.save(c.db,c.db.viewerId,id,input);
             return api?json(map("result",result),200):redirect("/admin/catalogue/"+id);
         }
+        Matcher authorPolicy=Pattern.compile("/(admin|api/openservice)/catalogue/([0-9a-f]{32})/authors").matcher(path);
+        if(authorPolicy.matches()){
+            c.admin();c.noQuery();c.uniqueQuery();method(method,"GET","POST");
+            String id=authorPolicy.group(2);boolean api=path.startsWith("/api/");
+            Map<String,Object> result;
+            if(method.equals("POST")){
+                result=CatalogueAuthors.configure(c.db,id,authorInput(c,api));
+                if(!api)return redirect(path);
+            }else result=CatalogueAuthors.policy(c.db,id);
+            return api?json(map("result",result),200):view(c,"catalogue-author-policy",map("table","catalogue","policy",result,"groups",RecordAccess.groups(c.db)));
+        }
+        if(Set.of("/catalogue-authoring","/api/openservice/catalogue-authoring").contains(path)){
+            method(method,"GET");c.noQuery();
+            var items=CatalogueAuthors.offerings(c.db);
+            return path.startsWith("/api/")?json(map("result",items),200):view(c,"catalogue-authors",map("table","catalogue","items",items));
+        }
+        Matcher authorItem=Pattern.compile("/(?:api/openservice/)?catalogue-authoring/([0-9a-f]{32})").matcher(path);
+        if(authorItem.matches()){
+            method(method,"POST","GET");c.noQuery();c.uniqueQuery();String id=authorItem.group(1);boolean api=path.startsWith("/api/");
+            Map<String,Object> result;
+            if(method.equals("POST")){
+                result=CatalogueAuthors.change(c.db,id,c.user,authorInput(c,api));
+                if(!api)return redirect(path);
+            }else result=CatalogueAuthors.page(c.db,id);
+            return api?json(map("result",result),200):view(c,"catalogue-author",map("table","catalogue","proposal",result));
+        }
         Matcher release=Pattern.compile("/(admin|api/openservice)/catalogue/([0-9a-f]{32})/release").matcher(path);
         if(release.matches()) {
             c.admin(); c.noQuery(); c.uniqueQuery(); method(method,"GET","POST");
@@ -1134,12 +1160,12 @@ public class WebController {
                 var saved=Catalogue.save(c.db,c.db.viewerId,id,form);return redirect("/admin/catalogue/"+saved.get("offering_id"));
             }
             var offering=id.isEmpty()?map("offering_id","","name","","description","","active",0,"revision",0,"group_id","","fulfilment_group_id","","questions",List.of()):Catalogue.find(c.db,id,true);
-            return view(c,"catalogue-admin",map("table","catalogue","checkout",CatalogueDrafts.checkout(c.db,id),"offerings",Catalogue.list(c.db,true),"offering",offering,"groups",RecordAccess.groups(c.db),"eligibleGroupName",CatalogueEligibility.groupName(c.db,offering.get("group_id").toString()),"routingGroupName",CatalogueRouting.name(c.db,offering.get("fulfilment_group_id").toString())));
+            return view(c,"catalogue-admin",map("table","catalogue","checkout",CatalogueDrafts.checkout(c.db,id),"offerings",Catalogue.list(c.db,true),"pending",c.db.all("SELECT o.offering_id,o.name FROM os_catalog_draft d JOIN os_offering o ON o.offering_id=d.live_id WHERE d.state='review' ORDER BY o.name,o.offering_id"),"offering",offering,"groups",RecordAccess.groups(c.db),"eligibleGroupName",CatalogueEligibility.groupName(c.db,offering.get("group_id").toString()),"routingGroupName",CatalogueRouting.name(c.db,offering.get("fulfilment_group_id").toString())));
         }
         if(path.equals("/catalogue") || path.equals("/api/openservice/catalogue")) {
             boolean api=path.startsWith("/api/");method(method,api?new String[]{"GET","POST"}:new String[]{"GET"});c.noQuery();c.uniqueQuery();
             if(method.equals("POST"))return json(map("result",Catalogue.save(c.db,c.db.viewerId,"",body(c))),201);
-            var rows=Catalogue.list(c.db,false);return api?json(map("result",rows),200):view(c,"catalogue",map("table","catalogue","offerings",rows));
+            var rows=Catalogue.list(c.db,false);return api?json(map("result",rows),200):view(c,"catalogue",map("table","catalogue","offerings",rows,"canAuthor",!CatalogueAuthors.offerings(c.db).isEmpty()));
         }
         Matcher catalogueAssist=Pattern.compile("/(?:catalogue|api/openservice/catalogue)/([0-9a-f]{32})/assistant").matcher(path);
         if(catalogueAssist.matches()){
@@ -4223,6 +4249,15 @@ public class WebController {
         return result;
     }
 
+    private Object authorInput(Request c,boolean api) throws Exception {
+        if(api)return body(c);
+        var form=new LinkedHashMap<String,Object>(c.arguments());
+        form.remove("csrf");
+        for(String key:List.of("revision","authority_revision")){
+            if(form.containsKey(key))form.put(key,Service.number(form.get(key).toString(),0,Integer.MAX_VALUE));
+        }
+        return form;
+    }
     private static String query(Map<String, String> arguments) {
         return String.join(
                 "&",

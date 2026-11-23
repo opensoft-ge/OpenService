@@ -1,0 +1,3 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<a href="/catalogue">Back to catalogue</a><section class="page-heading"><div><h1>My assigned offerings</h1></div></section>
+<section class="panel"><p th:if="${items.isEmpty()}">You have no offerings assigned for editing.</p><ul><li th:each="item:${items}"><a th:href="@{/catalogue-authoring/{id}(id=${item.offering_id})}" th:text="${item.name}"></a></li></ul></section></main></html>

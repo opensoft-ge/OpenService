@@ -1,0 +1,9 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page" th:with="live=${policy.live},grant=${policy.grant}">
+<a th:href="@{/admin/catalogue/{id}(id=${live.offering_id})}">Back to offering</a>
+<section class="page-heading"><div><h1>Assign offering authors</h1><p th:text="${live.name}"></p></div></section>
+<section class="panel"><form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${grant.revision}">
+<label for="group">Author group</label><select id="group" name="group_id"><option value="">No delegated authors</option>
+<option th:each="group:${groups}" th:value="${group.sys_id}" th:text="${group.data.short_description}" th:selected="${group.sys_id==grant.group_id}"></option></select>
+<label for="scope">Fields this group can edit</label><select id="scope" name="scope"><option value="description" th:selected="${grant.scope=='description'}">Description only</option><option value="name_description" th:selected="${grant.scope=='name_description'}">Name and description</option></select>
+<p>Members with requester or agent accounts can revise this offering. A separate administrator reviews and publishes each change. Changing an assignment invalidates its current working copy.</p>
+<button class="button primary">Save author assignment</button></form></section></main></html>

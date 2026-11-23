@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 113;
+    static final int VERSION = 114;
 
     private Migrations() {}
 
@@ -916,6 +916,11 @@ final class Migrations {
             db.update("CREATE INDEX IF NOT EXISTS os_knowledge_correction_state ON os_knowledge_correction(state,feedback_id)");
             db.update("INSERT INTO os_knowledge_correction(feedback_id) SELECT feedback_id FROM os_knowledge_feedback WHERE helpful=0 AND reviewed=0 ON CONFLICT(feedback_id) DO NOTHING");
             db.update("INSERT INTO os_migration(version,name) VALUES(113,?)","actionable knowledge feedback and published correction receipts");
+        }
+        if (version < 114) {
+            db.update("CREATE TABLE IF NOT EXISTS os_catalog_authority(offering_id VARCHAR(32) PRIMARY KEY REFERENCES os_offering(offering_id) ON DELETE CASCADE,group_id VARCHAR(32) NOT NULL,scope VARCHAR(24) NOT NULL,revision INTEGER NOT NULL)");
+            addColumn(db,"os_catalog_draft","delegated_revision","INTEGER NOT NULL DEFAULT 0");
+            db.update("INSERT INTO os_migration(version,name) VALUES(114,?)","delegated catalog authors and publication authority");
         }
     }
 

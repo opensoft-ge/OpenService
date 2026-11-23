@@ -1,5 +1,9 @@
 # ServiceNow compatibility ledger
 
+## Business-owned catalog text, 23 November 2026
+
+**OS-CAT-PUB-02** advances blueprint A2/A3 and OS-PARITY-04/08/09. Group members revise assigned offering text through a bounded form. A separate administrator handles publication, a returned reason stays with the proposal, and employee orders use the resulting live revision. The Brazil comparison covers catalog roles and template field restrictions. Reusable policies and delegated question authoring remain under OS-CAT-PUB-04. This pass earns workflow evidence within the existing product area. [Implementation and remaining scope](catalogue-authoring.md) · [Catalog Builder editing](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/edit-cat-item-cat-builder.html)
+
 ## Actionable knowledge feedback, 23 November 2026
 
 **OS-KM-FEEDBACK-01** extends OS-N17B-06. Readers and administrators can now finish a version-specific article correction, including reassignment, publication, a reader decision and further work after rejection. ServiceNow Brazil also documents author and ownership-group routing, clarification and notifications. Those remain open under OS-KM-FEEDBACK-02. A catalog-wide score was outside this workflow review. [Contract and remaining gaps](knowledge-corrections.md) · [ServiceNow feedback task procedure](https://www.servicenow.com/docs/r/servicenow-platform/knowledge-management/review-reassign-feedback-task.html)

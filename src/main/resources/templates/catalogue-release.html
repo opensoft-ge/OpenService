@@ -25,7 +25,9 @@
 <label>Reason<textarea name="reason" required maxlength="2000"></textarea></label>
 <div><button th:if="${owner and !review}" class="button primary" name="operation" value="submit">Submit for review</button>
 <button th:if="${owner and review}" class="button secondary" name="operation" value="withdraw">Withdraw from review</button>
-<button th:if="${!owner and review}" class="button primary" name="operation" value="publish">Approve and publish</button>
+<p th:if="${release.checkout.delegated_revision>0}">The author can read your decision reason.</p>
+<p role="status" th:unless="${release.checkout.authorized}">Authoring access changed. Discard this copy and request a new review.</p>
+<button th:if="${!owner and review and release.checkout.authorized}" class="button primary" name="operation" value="publish">Approve and publish</button>
 <button th:if="${!owner and review}" class="button secondary" name="operation" value="return">Return for changes</button>
 <button class="button secondary" name="operation" value="discard">Discard working copy</button></div></form></section>
 </th:block>
