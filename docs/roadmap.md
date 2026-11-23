@@ -1,5 +1,9 @@
 # OpenService adoption roadmap and build order
 
+## Request satisfaction after fulfillment, 24 November 2026
+
+**OS-REQ-SURVEY-01** connects native request completion with private employee feedback and an edition-specific desk report. It advances the core reporting workstream and OS-PARITY-02/07/08. OS-REQ-SURVEY-02 tracks sampling, delegated survey administration, richer questionnaires and email. Accept it when a scoped manager can run a sampled multi-question survey and delivery retries preserve the invitation. OS-REQ-SURVEY-03 tracks employee-confirmed conversational responses. Inbound caller replies and knowledge ownership-group routing remain open in their existing workstreams. [Desk walkthrough and scope](request-satisfaction.md)
+
 ## Delegated catalog authoring, 23 November 2026
 
 **OS-CAT-PUB-02** connects business editing of an assigned offering to an independent publisher and a real order. It extends the native catalog publication workflow. **OS-CAT-PUB-04** remains open for reusable templates that let an administrator prescribe fields and questions across several offerings. It depends on this offering-level authority. Accept it when two distinct offerings inherit the template restrictions and a group removal revokes both authoring routes. **OS-CAT-PUB-03** retains conversational preview. Other candidates reviewed were knowledge ownership groups (OS-KM-FEEDBACK-02) and inbound incident replies (OS-ITSM-INC-CALLER-02). [Operator walkthrough and contract](catalogue-authoring.md)

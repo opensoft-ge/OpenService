@@ -16,6 +16,37 @@ import java.util.concurrent.*;
 class MigrationsTest {
     @ParameterizedTest
     @ValueSource(booleans = {false,true})
+    void requestSurveyUpgradeIsProspective(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String old,active;
+        try(var db=new Store(env).open()){
+            ApprovalTest.as(db,"admin");
+            var done=Requests.create(db,"admin",Values.map("short_description","Previously delivered"));
+            var pending=Requests.create(db,"admin",Values.map("short_description","Delivery pending"));
+            old=done.get("sys_id").toString();active=pending.get("sys_id").toString();
+            for(String state:List.of("fulfilling","complete"))Service.update(db,"sc_request",done,Values.map("state",state),"admin","admin",null);
+            db.update("DROP TABLE os_request_survey");db.update("DROP TABLE os_survey_policy");
+            db.update("DELETE FROM os_migration WHERE version>=115");db.connection.commit();
+            Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_request_survey"));
+            db.connection.rollback();assertEquals(114,db.count("SELECT MAX(version) FROM os_migration"));
+        }
+        try(var db=new Store(env).open()){
+            ApprovalTest.as(db,"admin");
+            RequestSurveys.configure(db,Values.map("edition",0,"enabled",true,"question","Was delivery satisfactory?"));
+            var pending=Service.record(db,"sc_request",active);
+            for(String state:List.of("fulfilling","complete"))Service.update(db,"sc_request",pending,Values.map("state",state),"admin","admin",null);
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            ApprovalTest.as(db,"admin");
+            assertNull(RequestSurveys.forRequest(db,old));assertNotNull(RequestSurveys.forRequest(db,active));
+            assertEquals("complete",Values.object(Service.record(db,"sc_request",old).get("data")).get("state"));
+            assertEquals(1,RequestSurveys.pendingCount(db));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
     void delegatedAuthorsUpgradeKeepsExistingCheckouts(boolean postgres) throws Exception {
         var env = configuration(postgres);
         String item;

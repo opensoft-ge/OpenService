@@ -316,6 +316,7 @@ public final class Service {
         EventWorkflows.changed(db,item,before,false,System.currentTimeMillis());
         IncidentFamilies.afterUpdate(db,item,before,actor,incidentExplanation);
         IncidentClosure.changed(db,item,before,System.currentTimeMillis());
+        RequestSurveys.changed(db,item,before);
         return item;
     }
 

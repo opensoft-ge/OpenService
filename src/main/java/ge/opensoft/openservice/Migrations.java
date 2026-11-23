@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 114;
+    static final int VERSION = 115;
 
     private Migrations() {}
 
@@ -921,6 +921,14 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_catalog_authority(offering_id VARCHAR(32) PRIMARY KEY REFERENCES os_offering(offering_id) ON DELETE CASCADE,group_id VARCHAR(32) NOT NULL,scope VARCHAR(24) NOT NULL,revision INTEGER NOT NULL)");
             addColumn(db,"os_catalog_draft","delegated_revision","INTEGER NOT NULL DEFAULT 0");
             db.update("INSERT INTO os_migration(version,name) VALUES(114,?)","delegated catalog authors and publication authority");
+        }
+        if (version < 115) {
+            db.update("CREATE TABLE IF NOT EXISTS os_survey_policy(edition INTEGER PRIMARY KEY,enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),question TEXT NOT NULL)");
+            db.update("CREATE TABLE IF NOT EXISTS os_request_survey(survey_id VARCHAR(32) PRIMARY KEY,request_id VARCHAR(32) NOT NULL REFERENCES os_record(sys_id) ON DELETE CASCADE,completion_revision INTEGER NOT NULL,recipient VARCHAR(32) NOT NULL,edition INTEGER NOT NULL REFERENCES os_survey_policy(edition),status VARCHAR(12) NOT NULL CHECK(status IN ('pending','answered','declined','withdrawn')),issued VARCHAR(32) NOT NULL,decided VARCHAR(32) NOT NULL DEFAULT '',rating INTEGER CHECK(rating BETWEEN 1 AND 5),comments TEXT NOT NULL DEFAULT '',UNIQUE(request_id,completion_revision))");
+            db.update("CREATE UNIQUE INDEX IF NOT EXISTS os_request_survey_final ON os_request_survey(request_id) WHERE status<>'withdrawn'");
+            db.update("CREATE INDEX IF NOT EXISTS os_request_survey_recipient ON os_request_survey(recipient,status,issued)");
+            db.update("CREATE INDEX IF NOT EXISTS os_request_survey_reporting ON os_request_survey(edition,status,decided)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(115,?)","transactional request satisfaction surveys");
         }
     }
 

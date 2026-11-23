@@ -1,5 +1,9 @@
 # ServiceNow compatibility ledger
 
+## Request satisfaction after fulfillment, 24 November 2026
+
+**OS-REQ-SURVEY-01** covers the completion trigger, requester decision and versioned scorecard for a single satisfaction rating. Administrators can trace a response to its request. The Brazil assessment also covers survey definitions, roles and suggested responses. Multi-question design, sampling, email delivery, independently delegated survey managers and AI suggestions remain open. This adds evidence within the request-management and reporting areas. The 151-product assessment was not rescored. [Desk walkthrough and scope](request-satisfaction.md)
+
 ## Business-owned catalog text, 23 November 2026
 
 **OS-CAT-PUB-02** advances blueprint A2/A3 and OS-PARITY-04/08/09. Group members revise assigned offering text through a bounded form. A separate administrator handles publication, a returned reason stays with the proposal, and employee orders use the resulting live revision. The Brazil comparison covers catalog roles and template field restrictions. Reusable policies and delegated question authoring remain under OS-CAT-PUB-04. This pass earns workflow evidence within the existing product area. [Implementation and remaining scope](catalogue-authoring.md) · [Catalog Builder editing](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/edit-cat-item-cat-builder.html)

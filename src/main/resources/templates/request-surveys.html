@@ -1,0 +1,7 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<a href="/requests">Back to requests</a><section class="page-heading"><div><h1>My request surveys</h1><p>Share feedback about completed requests with your service desk.</p></div></section>
+<section class="panel retention-panel"><h2>Your invitations</h2><p th:if="${inbox.rows.isEmpty()}">No invitations on this page.</p>
+<ul><li th:each="row : ${inbox.rows}"><a th:href="@{/request-surveys/{id}(id=${row.survey_id})}" th:text="${row.request_number+' · '+row.question}"></a>
+<span th:text="${row.status+' · '+row.issued+' UTC'}"></span></li></ul></section>
+<nav class="pagination" aria-label="Invitation pages"><a th:if="${inbox.offset>0}" th:href="@{/request-surveys(offset=${inbox.offset>inbox.limit ? inbox.offset-inbox.limit : 0})}">Previous invitations</a>
+<a th:if="${inbox.more}" th:href="@{/request-surveys(offset=${inbox.offset+inbox.limit})}">More invitations</a></nav></main></html>

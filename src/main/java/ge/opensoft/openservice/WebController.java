@@ -221,6 +221,7 @@ public class WebController {
                                 && (path.matches("/(?:api/openservice/)?reported-incidents(?:/[0-9a-f]{32})?") || path.matches("/(?:enterprise|api/openservice/enterprise)/(?:access|studio|sales|apps|guides|impact|licenses|assistant|workplace|walkup|suppliers)/global") || path.matches("/(?:api/openservice/)?catalogue-authoring/[0-9a-f]{32}") || path.matches("/intake/[0-9a-f]{32}") || path.matches("/(?:record/customer_case|api/openservice/customer-cases)/[0-9a-f]{32}/resolution") || Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path) || path.matches("/(?:customer-service|api/openservice/customer-service)/entitlements/[0-9a-f]{32}") || path.matches("/(?:catalogue/[0-9a-f]{32}(?:/assistant)?|api/openservice/catalogue/[0-9a-f]{32}/(?:order|assistant))")))
                         && !path.matches("/(?:record/[^/]+/[0-9a-f]{32}/collaboration|api/openservice/collaboration/[^/]+/[0-9a-f]{32})")
                         && !path.matches("/(?:employee-service|api/openservice/employee-service)/(?:services|cases)/[0-9a-f]{32}")
+                        && !path.matches("/(?:api/openservice/)?request-surveys/[0-9a-f]{32}")
                         && !path.matches("/(?:knowledge|api/openservice/knowledge)/[0-9a-f]{32}/(?:feedback|assistant)")
                         && !path.matches("/(?:support|api/openservice/support)(?:/[0-9a-f]{32})?")
                         && !path.matches(
@@ -988,7 +989,7 @@ public class WebController {
                 if(api)input=body(c);else{var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");form.put("revision",Service.number(Objects.toString(form.get("revision"),""),1,Integer.MAX_VALUE));form.put("request_revision",Service.number(Objects.toString(form.get("request_revision"),""),0,Integer.MAX_VALUE));input=form;}
                 var result=Fulfilment.control(c.db,id,input);return api?json(map("result",result),200):redirect("/requests/"+id+"/fulfilment");
             }
-            var result=Fulfilment.detail(c.db,id);return api?json(map("result",result),200):view(c,"fulfilment",map("table","sc_request","task",result,"groups",c.role().equals("admin")?RecordAccess.groups(c.db):List.of()));
+            var result=Fulfilment.detail(c.db,id);return api?json(map("result",result),200):view(c,"fulfilment",map("table","sc_request","task",result,"survey",RequestSurveys.forRequest(c.db,id),"groups",c.role().equals("admin")?RecordAccess.groups(c.db):List.of()));
         }
         Matcher submittedAnswers=Pattern.compile("/api/openservice/requests/([0-9a-f]{32})/answers").matcher(path);
         if(submittedAnswers.matches()){
@@ -1541,6 +1542,45 @@ public class WebController {
             var receipt=IncidentClosure.receipt(c.db,reportId);
             return api?json(map("result",receipt),200):view(c,"reported-incident",map("table","incident","report",receipt,"key",id()));
         }
+        if(Set.of("/admin/request-surveys","/api/openservice/request-survey-report").contains(path)){
+            c.admin();method(method,"GET","POST");c.uniqueQuery();
+            boolean api=path.startsWith("/api/");
+            if(method.equals("POST")){
+                c.noQuery();Object input;
+                if(api)input=body(c);
+                else{
+                    var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");
+                    form.put("edition",Service.number(Objects.toString(form.get("edition"),""),0,Integer.MAX_VALUE));
+                    TypedFields.require(Set.of("true","false").contains(Objects.toString(form.get("enabled"),"")),"Choose whether to issue surveys");
+                    form.put("enabled",Boolean.parseBoolean(form.get("enabled").toString()));input=form;
+                }
+                RequestSurveys.configure(c.db,input);
+                if(!api)return redirect(path);
+            }
+            var report=RequestSurveys.report(c.db,method.equals("GET")?c.arguments():Map.of());
+            return api?json(map("result",report),200):view(c,"request-survey-report",map("table","sc_request","report",report));
+        }
+        if(Set.of("/request-surveys","/api/openservice/request-surveys").contains(path)){
+            method(method,"GET");c.uniqueQuery();var inbox=RequestSurveys.inbox(c.db,c.arguments());
+            return path.startsWith("/api/")?json(map("result",inbox),200):view(c,"request-surveys",map("table","sc_request","inbox",inbox));
+        }
+        Matcher survey=Pattern.compile("/(?:api/openservice/)?request-surveys/([0-9a-f]{32})").matcher(path);
+        if(survey.matches()){
+            method(method,"GET","POST");c.noQuery();c.uniqueQuery();boolean api=path.startsWith("/api/");String id=survey.group(1);
+            Map<String,Object> result;
+            if(method.equals("POST")){
+                Object input;
+                if(api)input=body(c);
+                else{
+                    var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");
+                    if(form.containsKey("rating"))form.put("rating",Service.number(form.get("rating").toString(),1,5));
+                    input=form;
+                }
+                result=RequestSurveys.respond(c.db,id,input);
+                if(!api)return redirect(path);
+            }else result=RequestSurveys.receipt(c.db,id);
+            return api?json(map("result",result),200):view(c,"request-survey",map("table","sc_request","invitation",result));
+        }
         if (path.equals("/") && c.role().equals("requester")) return redirect("/requests");
         if (Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path)) {
             method(method, "GET", "POST");
@@ -1564,7 +1604,7 @@ public class WebController {
             var rows = Service.page(c.db, "sc_request", Map.of("sysparm_limit", "100"), "").rows();
             return path.startsWith("/api/")
                     ? json(map("result", rows), 200)
-                    : view(c, "requests", map("table", "sc_request", "rows", rows));
+                    : view(c, "requests", map("table", "sc_request", "rows", rows,"pendingSurveys",RequestSurveys.pendingCount(c.db)));
         }
         if (path.equals("/forgot")) {
             method(method, "GET", "POST");
