@@ -496,6 +496,7 @@ abstract class WorkflowSupport {
         try (var db = store.open()) {
             for (String table :
                     List.of(
+                            "os_incident_followup", "os_incident_timer",
                             "os_report_reply", "os_reported_incident", "os_starter_desk", "os_connector_worker", "os_transaction_sample", "os_synthetic_sample", "os_import_receipt",
                             "os_enterprise_document", "os_outage_history", "os_ci_outage", "os_relation_history", "os_typed_relation", "os_relation_type", "os_discovery_field", "os_discovery_report", "os_discovery_identity", "os_discovery_source", "os_retention_hold", "os_delivery_archive", "os_bulk_receipt", "os_collaboration_post", "os_record_follow", "os_automation_install", "os_imported_journal", "os_ai_evaluation", "os_source_assessment", "os_ai_resolution", "os_ai_triage", "os_inbound_mail_receipt","os_inbound_mail_thread","os_inbound_mailbox","os_asset_movement","os_asset_identity","os_project_schedule","os_project_origin","os_demand_assessment","os_vulnerability_observation","os_vulnerability","os_vulnerability_scan","os_security_document","os_security_case","os_security_team","os_risk_assessment","os_hr_onboarding_work","os_hr_onboarding","os_hr_reply","os_hr_case","os_hr_service","os_employee","os_field_visit","os_field_dispatch","os_field_availability","os_customer_resolution", "os_customer_reply", "os_customer_delivery", "os_customer_case", "os_customer_entitlement", "os_customer_contact", "os_customer_account", "os_major_link", "os_major_update", "os_major_incident", "os_change_schedule", "os_change_window", "os_catalog_workflow_order", "os_catalog_workflow", "os_case_task","os_task_plan","os_record_scope","os_change_plan","os_problem_link", "os_problem_analysis", "os_report_measurement", "os_support_conversation", "os_attachment_scan", "os_attachment",
                             "os_event",
@@ -520,6 +521,7 @@ abstract class WorkflowSupport {
                             "os_password_exclusion",
                             "os_approval",
                             "os_knowledge_feedback", "os_browser_session", "os_api_key", "os_work", "os_notice_target", "os_notice", "os_connector", "os_knowledge_review", "os_knowledge_policy", "os_dashboard_group", "os_dashboard", "os_report_schedule", "os_approval_group", "os_directory", "os_offboarding", "os_totp_recovery", "os_totp_setup", "os_totp_challenge", "os_totp_attempt", "os_totp", "os_oidc_challenge", "os_oidc_binding", "os_signed_receipt","os_signed_profile","os_event_run", "os_event_flow", "os_clock_transition", "os_clock_binding", "os_clock_policy", "os_sla_threshold", "os_sla_escalation", "os_sla_budget", "os_sla", "os_calendar", "os_saved_report", "os_publication", "os_dependency", "os_operational_event", "os_identity", "os_password_policy", "os_password_corpus")) db.update("DELETE FROM " + table);
+            db.update("UPDATE os_incident_close_policy SET revision=0, days=0, basis='resolution', calendar='calendar', owner_id='', auth_revision=0");
             db.update("DELETE FROM os_user WHERE name<>?", "admin");
             db.connection.commit();
         }

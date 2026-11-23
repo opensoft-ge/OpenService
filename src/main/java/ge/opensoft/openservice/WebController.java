@@ -1427,6 +1427,19 @@ public class WebController {
                                     method.equals("GET") ? c.arguments() : body(c))),
                     200);
         }
+        if (path.equals("/admin/incident-closure") || path.equals("/api/openservice/incident-closure")) {
+            c.admin(); method(method,"GET","POST"); c.noQuery(); c.uniqueQuery();
+            boolean api=path.startsWith("/api/");
+            if (method.equals("POST")) {
+                Map<String,Object> input=api?object(body(c)):new LinkedHashMap<>(c.arguments());
+                if (!api) input.remove("csrf");
+                IncidentClosure.configure(c.db,input);
+                if (!api) return redirect(path);
+            }
+            var policy=IncidentClosure.dashboard(c.db);
+            policy.put("local_worker_enabled",store.environment.getProperty("WORK_ENABLED",Boolean.class,false));
+            return api?json(map("result",policy),200):view(c,"incident-closure",map("table","incident","policy",policy));
+        }
         if (path.equals("/admin/starter-desk")) {
             c.admin(); method(method,"GET","POST"); c.noQuery();
             if(method.equals("POST")) {
@@ -1451,15 +1464,19 @@ public class WebController {
                     var receipt=EmployeeIncidents.create(c.db,c.name(),input);
                     return api?json(map("result",receipt),201):redirect("/reported-incidents/"+receipt.get("incident_id"));
                 }
+                if ("followup".equals(input.get("operation"))) {
+                    var followup=IncidentClosure.followup(c.db,reportId,c.name(),input);
+                    return api?json(map("result",followup),201):redirect("/reported-incidents/"+followup.get("incident_id"));
+                }
                 if (input.containsKey("operation")) EmployeeIncidents.decide(c.db,reportId,c.name(),input);
                 else EmployeeIncidents.reply(c.db,reportId,c.name(),input);
-                return api?json(map("result",EmployeeIncidents.detail(c.db,reportId)),200):redirect("/reported-incidents/"+reportId);
+                return api?json(map("result",IncidentClosure.receipt(c.db,reportId)),200):redirect("/reported-incidents/"+reportId);
             }
             if(reportId==null) {
                 var rows=EmployeeIncidents.mine(c.db);
                 return api?json(map("result",rows),200):view(c,"report-incident",map("table","incident","reports",rows,"key",id(),"desk",StarterDesk.settings(c.db)));
             }
-            var receipt=EmployeeIncidents.detail(c.db,reportId);
+            var receipt=IncidentClosure.receipt(c.db,reportId);
             return api?json(map("result",receipt),200):view(c,"reported-incident",map("table","incident","report",receipt,"key",id()));
         }
         if (path.equals("/") && c.role().equals("requester")) return redirect("/requests");

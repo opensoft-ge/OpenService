@@ -1,5 +1,11 @@
 # ServiceNow compatibility ledger
 
+## Ordinary incident resolution and closure, 23 November 2026
+
+**OS-ITSM-INC-CLOSE-01**, OS-PARITY-02/08, connects desk resolution, an employee decision window, scheduled closure, and a linked report after recurrence. It extends the existing incident-family and reporter workflows. The policy is opt-in, permission checked at execution and prospective. The mobile portal and both database backends exercise the journey. Incident Management retains its 0.75 depth estimate. [Operator workflow, verification and limits](incident-closure.md) · [Brazil incident closure](https://www.servicenow.com/docs/r/it-service-management/incident-management/configure-incident-auto-close.html) · [Reopening incidents](https://www.servicenow.com/docs/r/it-service-management/incident-management/reopening-incident.html)
+
+The release review also covered major-incident closure, state synchronization, assignment tasks, AI-assisted resolution notes and the Brazil caller-response automation. OS-ITSM-INC-CLOSE-02 tracks inbound resolution-email processing and field selection. OS-ITSM-INC-CALLER-01 tracks timed caller reminders and resolution after repeated unanswered requests. Both remain open. [Brazil incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html) · [Incident properties](https://www.servicenow.com/docs/r/it-service-management/incident-management/incident-management-properties.html)
+
 ## Catalog Builder checkout and publication, 23 November 2026
 
 **OS-CAT-PUB-01**, OS-PARITY-04/09, connects the native offering editor, typed questions, group eligibility, team routing, order creation and fulfillment. Previously each save changed the live item. A private working copy can now be previewed, withdrawn, returned, published or discarded. A submitted version is frozen, and a successful publication advances the live revision once. Concurrent approvals and orders spanning a change are covered by HTTP acceptance on SQLite and PostgreSQL. Service Catalog remains at 0.50 for connected workflows. [OpenService operator journey and tests](catalogue-publication.md) · [Brazil Catalog Builder](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/catalog-builder.html) · [Edit a published item](https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/edit-cat-item-cat-builder.html)
@@ -26,7 +32,7 @@ The Brazil review also covered granular delegation rules, administrator-created 
 
 ## Related standard incidents, 22 November 2026
 
-OS-ITSM-INC-02 covers linking existing incident reports, coordinating holds and resolution, and collecting an employee decision through their receipt. A staff reopen on the parent and an employee reopen have different effects. Timed auto-closure and resolution-email follow-up remain open for ordinary incidents. Incident Management retains 0.75 in the 151-area assessment. [Workflow, permissions and reference scope](related-incidents.md)
+OS-ITSM-INC-02 covers linking existing incident reports, coordinating holds and resolution, and collecting an employee decision through their receipt. A staff reopen on the parent and an employee reopen have different effects. The 23 November resolution-window workflow subsequently added timed closure and portal follow-up. Resolution-email handling remains open. Incident Management retains 0.75 in the 151-area assessment. [Workflow, permissions and reference scope](related-incidents.md)
 
 ## Core service desk, 21 November 2026
 

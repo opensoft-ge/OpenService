@@ -243,6 +243,8 @@ public final class Service {
             try(var keys=query.getGeneratedKeys()){keys.next();sequence=keys.getLong(1);}
         }
         RecordCollaboration.changed(db,item,actor,action,sequence);
+        if ("incident".equals(item.get("table")) && Set.of("comment","note").contains(action))
+            IncidentClosure.activity(db,item.get("sys_id"),System.currentTimeMillis());
         return sequence;
     }
 
@@ -313,6 +315,7 @@ public final class Service {
         ConditionalClocks.changed(db,item,System.currentTimeMillis());
         EventWorkflows.changed(db,item,before,false,System.currentTimeMillis());
         IncidentFamilies.afterUpdate(db,item,before,actor,incidentExplanation);
+        IncidentClosure.changed(db,item,before,System.currentTimeMillis());
         return item;
     }
 
@@ -355,6 +358,8 @@ public final class Service {
         db.update("DELETE FROM os_problem_link WHERE incident_id=? OR problem_id=?",item.get("sys_id"),item.get("sys_id"));
         db.update("DELETE FROM os_problem_analysis WHERE problem_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_change_plan WHERE change_id=?",item.get("sys_id"));
+        db.update("DELETE FROM os_incident_timer WHERE incident_id=?",item.get("sys_id"));
+        db.update("DELETE FROM os_incident_followup WHERE original_id=? OR followup_id=?",item.get("sys_id"),item.get("sys_id"));
         db.update("DELETE FROM os_record_scope WHERE record_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_field_dispatch WHERE task_id IN (SELECT task_id FROM os_case_task WHERE parent_id=?)",item.get("sys_id"));
         db.update("DELETE FROM os_field_visit WHERE task_id IN (SELECT task_id FROM os_case_task WHERE parent_id=?)",item.get("sys_id"));

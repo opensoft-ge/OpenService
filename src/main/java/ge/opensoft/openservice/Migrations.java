@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 110;
+    static final int VERSION = 111;
 
     private Migrations() {}
 
@@ -897,6 +897,14 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_catalog_draft (live_id VARCHAR(32) PRIMARY KEY REFERENCES os_offering(offering_id) ON DELETE CASCADE, draft_id VARCHAR(32) NOT NULL UNIQUE REFERENCES os_offering(offering_id) ON DELETE CASCADE, base_revision INTEGER NOT NULL, owner_id VARCHAR(32) NOT NULL, owner_name VARCHAR(80) NOT NULL, state VARCHAR(16) NOT NULL, CHECK (live_id<>draft_id))");
             db.update("CREATE TABLE IF NOT EXISTS os_catalog_release_event (live_id VARCHAR(32) NOT NULL REFERENCES os_offering(offering_id) ON DELETE CASCADE, seq BIGINT NOT NULL, draft_id VARCHAR(32) NOT NULL, operation VARCHAR(16) NOT NULL, actor_id VARCHAR(32) NOT NULL, actor_name VARCHAR(80) NOT NULL, live_revision INTEGER NOT NULL, draft_revision INTEGER NOT NULL, reason TEXT NOT NULL, occurred VARCHAR(40) NOT NULL, PRIMARY KEY(live_id,seq))");
             db.update("INSERT INTO os_migration(version,name) VALUES(110,?)","isolated catalog drafts and publication decisions");
+        }
+        if (version < 111) {
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_close_policy(id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, days INTEGER NOT NULL, basis VARCHAR(16) NOT NULL, calendar VARCHAR(16) NOT NULL, owner_id VARCHAR(32) NOT NULL, auth_revision INTEGER NOT NULL)");
+            db.update("INSERT INTO os_incident_close_policy VALUES(1,0,0,'resolution','calendar','',0) ON CONFLICT(id) DO NOTHING");
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_timer(incident_id VARCHAR(32) PRIMARY KEY, days INTEGER NOT NULL, basis VARCHAR(16) NOT NULL, calendar VARCHAR(16) NOT NULL, policy_revision INTEGER NOT NULL, resolved_at BIGINT NOT NULL, due_at BIGINT NOT NULL, next_at BIGINT NOT NULL, problem TEXT NOT NULL)");
+            db.update("CREATE INDEX IF NOT EXISTS os_incident_due ON os_incident_timer(next_at,incident_id)");
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_followup(original_id VARCHAR(32) PRIMARY KEY, followup_id VARCHAR(32) NOT NULL UNIQUE)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(111,?)","incident resolution windows and linked follow-up reports");
         }
     }
 

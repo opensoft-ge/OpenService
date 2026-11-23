@@ -15,6 +15,35 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void incidentResolutionUpgradeIsProspective(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String id;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            id=PlatformFoundationTest.record(db,"incident","Resolved before upgrade");
+            for(String state:List.of("2","6")) Service.update(db,"incident",Service.record(db,"incident",id),Values.map("state",state),"admin","admin",null);
+            for(String table:List.of("os_incident_close_policy","os_incident_timer","os_incident_followup")) db.update("DROP TABLE "+table);
+            db.update("DELETE FROM os_migration WHERE version>=111");
+            db.connection.commit();
+        }
+        long due;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            assertEquals(0,db.count("SELECT COUNT(*) FROM os_incident_timer"));
+            IncidentClosure.configure(db,Values.map("revision",0,"days",2,"basis","resolution","calendar","weekdays"));
+            for(String state:List.of("2","6")) Service.update(db,"incident",Service.record(db,"incident",id),Values.map("state",state),"admin","admin",null);
+            due=((Number)db.one("SELECT due_at FROM os_incident_timer WHERE incident_id=?",id).get("due_at")).longValue();
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            IncidentClosure.tick(db,due);
+            assertEquals("7",Values.object(Service.record(db,"incident",id).get("data")).get("state"));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=111"));
+            db.connection.commit();
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void catalogPublicationUpgradesExistingOffering(boolean postgres) throws Exception {
         var env=configuration(postgres); String live;
         try(var db=new Store(env).open()) {

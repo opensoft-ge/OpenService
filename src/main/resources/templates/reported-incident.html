@@ -2,6 +2,12 @@
 <a class="back-link" href="/reported-incidents">Reported problems</a>
 <section class="page-heading"><div><span th:text="${report.number}"></span><h1 th:text="${report.summary}"></h1>
 <p>Status <strong th:text="${report.status}"></strong></p><p th:text="${report.details}"></p></div></section>
+<section class="panel" th:if="${report.closure_due != null}"><h2>Resolution window</h2><p>This report is due for automatic closure at <time th:text="${report.closure_due}"></time>.</p></section>
+<p th:if="${report.previous_report != null}"><a th:href="@{/reported-incidents/{id}(id=${report.previous_report})}">View the original report</a></p>
+<p th:if="${report.next_report != null}"><a th:href="@{/reported-incidents/{id}(id=${report.next_report})}">View the follow-up report</a></p>
+<section class="panel" th:if="${report.can_followup == true}"><h2>Report the problem again</h2><p>Your new report goes to the service desk and links back to this closed incident.</p>
+<form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${report.revision}"><input type="hidden" name="operation" value="followup">
+<label>Summary<input name="short_description" maxlength="200" required></label><label>What happened again?<textarea name="description" maxlength="8000" required></textarea></label><button class="button primary">Create follow-up report</button></form></section>
 <a th:if="${user.role!='requester'}" th:href="@{/record/incident/{id}(id=${report.incident_id})}">Open staff incident</a>
 <section class="panel"><h2>Public replies</h2><ol><li th:each="reply : ${report.replies}"><strong th:text="${reply.author}"></strong> <time th:text="${reply.at}"></time><p th:text="${reply.body}"></p></li></ol>
 <form method="post" class="record-form" th:if="${report.comments_allowed}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="key" th:value="${key}">

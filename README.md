@@ -63,6 +63,8 @@ For a first review with colleagues, follow the [evaluation walkthrough](docs/eva
 
 ## What works
 
+A desk can give employees time to review a resolution, close eligible incidents automatically, and route a follow-up if the problem returns. [Incident closure setup and walkthrough](docs/incident-closure.md)
+
 The [problem response guide](docs/problem-response.md) covers delivering a workaround to incident desks, assigning required recovery work and publishing a reviewed known error.
 
 The [current parity assessment](docs/parity-remediation.md) includes the 151-product scorecard, new insurance, store and safety workflows, software license metrics, unattended permit workers, and the measured search and monitoring results.

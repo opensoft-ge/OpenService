@@ -8,6 +8,7 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class WorkflowTest extends WorkflowSupport {
+    @org.junit.jupiter.api.Test void incidentResolutionWindow() throws Exception { IncidentClosureAcceptance.run(this); }
     @org.junit.jupiter.api.Test void reviewedCatalogPublication() throws Exception { CatalogueDraftAcceptance.run(this); }
     @org.junit.jupiter.api.Test void standardChangeCatalog() throws Exception { StandardChangeAcceptance.run(this); }
     @org.junit.jupiter.api.Test void timedApprovalCoverage() throws Exception { ApprovalCoverageAcceptance.run(this); }

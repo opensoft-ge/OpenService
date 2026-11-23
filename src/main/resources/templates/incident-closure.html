@@ -1,0 +1,11 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main>
+<a class="back-link" href="/workspace/incident">Incidents</a><section class="page-heading"><h1>Incident closure policy</h1></section>
+<section class="panel"><h2>Employee response window</h2><p>Choose how long ordinary incidents stay resolved. Saving a policy authorizes the worker under your account. Pending deadlines retain their original settings. Set days to zero to cancel all pending closures.</p>
+<p th:if="${policy.days > 0 and !policy.authorized}" role="status">Automatic closure is paused. Save the policy to renew authorization.</p>
+<p th:if="${policy.days > 0 and !policy.local_worker_enabled}" role="status">The worker is disabled on this instance. Set WORK_ENABLED=true on an application instance to process deadlines.</p>
+<form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${policy.revision}">
+<label>Days after resolution<input type="number" min="0" max="90" name="days" th:value="${policy.days}" required></label>
+<label>Start the window from<select name="basis"><option value="resolution" th:selected="${policy.basis=='resolution'}">Resolution</option><option value="activity" th:selected="${policy.basis=='activity'}">Latest update or journal entry</option></select></label>
+<label>Count<select name="calendar"><option value="calendar" th:selected="${policy.calendar=='calendar'}">Calendar days (UTC)</option><option value="weekdays" th:selected="${policy.calendar=='weekdays'}">Monday through Friday (UTC)</option></select></label><button class="button primary">Save closure policy</button></form></section>
+<section class="panel"><h2>Pending closures</h2><p th:if="${policy.pending.isEmpty()}">No incidents are waiting for automatic closure.</p><ul><li th:each="timer : ${policy.pending}"><a th:href="@{/record/incident/{id}(id=${timer.incident_id})}" th:text="${timer.number}"></a> · <time th:text="${timer.deadline}"></time> <span th:text="${timer.problem}"></span></li></ul></section>
+</main></html>
