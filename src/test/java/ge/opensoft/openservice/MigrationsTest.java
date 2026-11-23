@@ -14,6 +14,57 @@ import java.util.*;
 import java.util.concurrent.*;
 
 class MigrationsTest {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void knowledgeCorrectionsUpgradeKeepsReviewedFeedback(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        String article, pending, closed, helpful;
+        try (var db = new Store(env).open()) {
+            String admin = PlatformFoundationTest.bind(db);
+            article = KnowledgeSearchAcceptance.article(db, admin, "Office location", "Office A");
+            pending = Values.id();
+            closed = Values.id();
+            helpful = Values.id();
+            db.update("DROP TABLE os_knowledge_correction");
+            db.update("DELETE FROM os_migration WHERE version>=113");
+            for (String key : List.of(pending, closed, helpful))
+                db.update(
+                        "INSERT INTO"
+                            + " os_knowledge_feedback(feedback_id,article_id,version,user_id,helpful,details,updated_at,reviewed)"
+                            + " VALUES(?,?,1,?,?,?,1,?)",
+                        key,
+                        article,
+                        Values.id(),
+                        key.equals(helpful) ? 1 : 0,
+                        "Original feedback",
+                        key.equals(closed) ? 1 : 0);
+            db.connection.commit();
+            Migrations.apply(db);
+            assertEquals(1, db.count("SELECT COUNT(*) FROM os_knowledge_correction"));
+            db.connection.rollback();
+            assertEquals(112, db.count("SELECT MAX(version) FROM os_migration"));
+        }
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            var tasks = Values.objects(KnowledgeCorrections.queue(db, Map.of()).get("tasks"));
+            assertEquals(1, tasks.size());
+            assertEquals(pending, tasks.getFirst().get("feedback_id"));
+            assertEquals("Original feedback", tasks.getFirst().get("details"));
+            KnowledgeCorrections.act(
+                    db, Values.map("feedback_id", pending, "revision", 1, "operation", "claim"));
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            assertEquals(
+                    "working",
+                    Values.objects(KnowledgeCorrections.queue(db, Map.of()).get("tasks"))
+                            .getFirst()
+                            .get("state"));
+            assertEquals(1, db.count("SELECT COUNT(*) FROM os_migration WHERE version=113"));
+        }
+    }
+
     @ParameterizedTest @ValueSource(booleans={false,true})
     void callerReminderUpgradePreservesManualHolds(boolean postgres) throws Exception {
         var env=configuration(postgres); String manual, reported;
@@ -22,8 +73,9 @@ class MigrationsTest {
             manual=PlatformFoundationTest.record(db,"incident","Manual hold before upgrade");
             Service.update(db,"incident",Service.record(db,"incident",manual),Values.map("state","2"),"admin","admin",null);
             Service.update(db,"incident",Service.record(db,"incident",manual),Values.map("state","3"),"admin","admin",null,"caller");
+            db.update("DROP TABLE os_knowledge_correction");
             db.update("DROP TABLE os_caller_request");
-            db.update("DELETE FROM os_migration WHERE version=112"); db.connection.commit();
+            db.update("DELETE FROM os_migration WHERE version>=112"); db.connection.commit();
         }
         long due;
         try(var db=new Store(env).open()){
@@ -581,7 +633,7 @@ class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
     void knowledgeFeedbackUpgradeRollsBackAndRetainsReviews(boolean postgres) throws Exception {
         var env=configuration(postgres);var store=new Store(env);
-        try(var db=store.open()){db.update("DROP TABLE os_knowledge_feedback");db.update("DELETE FROM os_migration WHERE version>=39");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_knowledge_feedback"));db.connection.rollback();assertEquals(38,db.count("SELECT MAX(version) FROM os_migration"));}
+        try(var db=store.open()){db.update("DROP TABLE os_knowledge_correction");db.update("DROP TABLE os_knowledge_feedback");db.update("DELETE FROM os_migration WHERE version>=39");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_knowledge_feedback"));db.connection.rollback();assertEquals(38,db.count("SELECT MAX(version) FROM os_migration"));}
         try(var db=new Store(env).open()){db.update("INSERT INTO os_knowledge_feedback(feedback_id,article_id,version,user_id,helpful,details,updated_at,reviewed,review_note) VALUES('feedback','article',1,'user',0,'Retained feedback',1,1,'Retained review')");db.connection.commit();}
         try(var db=new Store(env).open()){assertEquals("Retained review",db.one("SELECT review_note FROM os_knowledge_feedback WHERE feedback_id='feedback'").get("review_note"));assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));}
     }

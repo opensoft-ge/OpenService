@@ -6,10 +6,14 @@ import java.util.*;
 /** Feedback is personal, version-specific and separately reviewed; it never publishes draft text. */
 final class KnowledgeFeedback {
  private KnowledgeFeedback() {}
- static Map<String,Object> page(Store.Db db,String id) throws SQLException {
+ static Map<String,Object> page(Store.Db db,String id) throws SQLException {return page(db,id,0);}
+ static Map<String,Object> page(Store.Db db,String id,int offset) throws SQLException {
   var article=db.one("SELECT p.* FROM os_publication p WHERE p.article_id=? AND p.retired=0 AND p.version=(SELECT MAX(version) FROM os_publication WHERE article_id=p.article_id) AND EXISTS(SELECT 1 FROM os_record r WHERE r.sys_id=p.article_id AND r.\"table\"='kb_knowledge') AND NOT EXISTS(SELECT 1 FROM os_record_access a WHERE a.record_id=p.article_id AND a.visibility<>'workspace')",id);
   if(article==null)throw new Failure(404,"Published article not found");
-  return map("article",article,"feedback",db.one("SELECT feedback_id,version,helpful,details,revision,reviewed FROM os_knowledge_feedback WHERE article_id=? AND version=? AND user_id=?",id,article.get("version"),db.viewerId));
+  var corrections=KnowledgeCorrections.receipts(db,id,offset);
+  boolean more=corrections.size()>20;
+  if(more)corrections.removeLast();
+  return map("article",article,"corrections",corrections,"correction_offset",offset,"more_corrections",more,"feedback",db.one("SELECT feedback_id,version,helpful,details,revision,reviewed FROM os_knowledge_feedback WHERE article_id=? AND version=? AND user_id=?",id,article.get("version"),db.viewerId));
  }
  static Map<String,Object> submit(Store.Db db,String id,Object input) throws SQLException {
   if(db.postgres)db.all("SELECT pg_advisory_xact_lock(18439,4)");var current=page(db,id);var body=object(input);
@@ -19,6 +23,7 @@ final class KnowledgeFeedback {
   if(previous!=null && object(previous).get("helpful").equals(helpful) && object(previous).get("details").equals(details))return current;
   String feedback=previous==null?id():object(previous).get("feedback_id").toString();
   db.update("INSERT INTO os_knowledge_feedback(feedback_id,article_id,version,user_id,helpful,details,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(article_id,version,user_id) DO UPDATE SET helpful=excluded.helpful,details=excluded.details,updated_at=excluded.updated_at,revision=os_knowledge_feedback.revision+1,reviewed=0,review_note='',reviewer_id=''",feedback,id,body.get("version"),db.viewerId,helpful,details,System.currentTimeMillis());
+  KnowledgeCorrections.submitted(db,feedback,helpful==1);
   SecurityEvents.record(db,db.viewerId,db.viewerId,"knowledge.feedback_submitted",map("article_id",id,"version",body.get("version"),"feedback_id",feedback));return page(db,id);
  }
  static Map<String,Object> reviewPage(Store.Db db,String id) throws SQLException {

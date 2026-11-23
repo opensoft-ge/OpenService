@@ -1,5 +1,9 @@
 # ServiceNow compatibility ledger
 
+## Actionable knowledge feedback, 23 November 2026
+
+**OS-KM-FEEDBACK-01** extends OS-N17B-06. Readers and administrators can now finish a version-specific article correction, including reassignment, publication, a reader decision and further work after rejection. ServiceNow Brazil also documents author and ownership-group routing, clarification and notifications. Those remain open under OS-KM-FEEDBACK-02. A catalog-wide score was outside this workflow review. [Contract and remaining gaps](knowledge-corrections.md) · [ServiceNow feedback task procedure](https://www.servicenow.com/docs/r/servicenow-platform/knowledge-management/review-reassign-feedback-task.html)
+
 ## Requests for incident caller information, 23 November 2026
 
 **OS-ITSM-INC-CALLER-01** covers ordinary employee-reported incidents. The agent's public question starts a durable inbox schedule. A reporter's answer resumes work, and no response after the final wait permits native resolution. Changes to permissions, notifications or workflow rules can suspend processing. This deepens Incident Management within its existing 0.75 score. **OS-ITSM-INC-CALLER-02** retains inbound email, local holiday calendars and conversational response channels. The comparison targets Brazil Patch 2. [OpenService walkthrough](caller-information.md) · [ServiceNow incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html)

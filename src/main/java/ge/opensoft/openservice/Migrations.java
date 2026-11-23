@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 112;
+    static final int VERSION = 113;
 
     private Migrations() {}
 
@@ -910,6 +910,12 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_caller_request(incident_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE,owner_id VARCHAR(32) NOT NULL,auth_revision INTEGER NOT NULL,reporter VARCHAR(32) NOT NULL,attempts INTEGER NOT NULL,max_attempts INTEGER NOT NULL,wait_days INTEGER NOT NULL,next_at BIGINT NOT NULL,answered INTEGER NOT NULL,problem TEXT NOT NULL)");
             db.update("CREATE INDEX IF NOT EXISTS os_caller_due ON os_caller_request(next_at,incident_id)");
             db.update("INSERT INTO os_migration(version,name) VALUES(112,?)","caller questions and durable incident reminders");
+        }
+        if (version < 113) {
+            db.update("CREATE TABLE IF NOT EXISTS os_knowledge_correction(feedback_id VARCHAR(32) PRIMARY KEY REFERENCES os_knowledge_feedback(feedback_id) ON DELETE CASCADE,state VARCHAR(16) NOT NULL DEFAULT 'open',owner_id VARCHAR(32) NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 1,response TEXT NOT NULL DEFAULT '',fixed_version INTEGER NOT NULL DEFAULT 0,reader_note TEXT NOT NULL DEFAULT '',rejected_version INTEGER NOT NULL DEFAULT 0)");
+            db.update("CREATE INDEX IF NOT EXISTS os_knowledge_correction_state ON os_knowledge_correction(state,feedback_id)");
+            db.update("INSERT INTO os_knowledge_correction(feedback_id) SELECT feedback_id FROM os_knowledge_feedback WHERE helpful=0 AND reviewed=0 ON CONFLICT(feedback_id) DO NOTHING");
+            db.update("INSERT INTO os_migration(version,name) VALUES(113,?)","actionable knowledge feedback and published correction receipts");
         }
     }
 

@@ -829,12 +829,45 @@ public class WebController {
             boolean api=path.startsWith("/api/"),export=supportConversation.group(2)!=null;method(method,export?new String[]{"GET"}:new String[]{"GET","POST"});c.noQuery();c.uniqueQuery();String id=supportConversation.group(1);Map<String,Object> result;if(method.equals("POST")){Object input;if(api)input=body(c);else{var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");form.put("revision",Service.number(Objects.toString(form.get("revision"),""),1,Integer.MAX_VALUE));for(String flag:List.of("confirm","allow_external")){if(form.containsKey(flag)){TypedFields.require(Set.of("true","false").contains(form.get(flag)),"Use a boolean confirmation");form.put(flag,Boolean.parseBoolean(form.get(flag).toString()));}}input=form;}result=SupportConversations.submit(store,c.db,id,input);if(Boolean.TRUE.equals(result.get("deleted")))return api?json(map("result",result),200):redirect("/support");if(!api && !Set.of("preview","review_handoff").contains(object(input).get("operation")))return redirect("/support/"+id);}else result=SupportConversations.page(store,c.db,id);
             if(export){disposition(c,"support-"+id+".json");var exported=map("conversation_id",id,"source",result.get("source"),"state",result.get("state"),"request_id",result.get("request_id"),"turns",result.get("turns"));if(!objects(result.get("sources")).isEmpty())exported.put("sources",result.get("sources"));return binary(JSON.writeValueAsBytes(exported),"application/json",200);}return api?json(map("result",result),200):view(c,"support-conversation",map("table","support","conversation",result));
         }
+        if (Set.of("/admin/knowledge/corrections","/api/openservice/knowledge-corrections").contains(path)) {
+            method(method,"GET","POST"); c.uniqueQuery();
+            boolean api=path.startsWith("/api/");
+            if (method.equals("POST")) {
+                c.noQuery();
+                var input=api ? object(body(c)) : new LinkedHashMap<String,Object>(c.arguments());
+                if (!api) input.remove("csrf");
+                KnowledgeCorrections.act(c.db,input);
+                return api ? json(map("result",KnowledgeCorrections.queue(c.db,Map.of())),200) : redirect(path);
+            }
+            var queue=KnowledgeCorrections.queue(c.db,c.arguments());
+            return api ? json(map("result",queue),200) : view(c,"knowledge-corrections",map("table","knowledge","queue",queue));
+        }
         Matcher knowledgeFeedback=Pattern.compile("/(knowledge|api/openservice/knowledge)/([0-9a-f]{32})(/feedback)?").matcher(path);
         if(knowledgeFeedback.matches()){
-            boolean api=path.startsWith("/api/"),write=knowledgeFeedback.group(3)!=null;method(method,write?"POST":"GET");c.noQuery();c.uniqueQuery();String id=knowledgeFeedback.group(2);Map<String,Object> result;
-            if(write){Object input;if(api)input=body(c);else{var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");String helpful=Objects.toString(form.get("helpful"),"");TypedFields.require(Set.of("true","false").contains(helpful),"Choose whether the article was helpful");form.put("helpful",Boolean.parseBoolean(helpful));form.put("version",Service.number(Objects.toString(form.get("version"),""),1,Integer.MAX_VALUE));input=form;}result=KnowledgeFeedback.submit(c.db,id,input);if(!api)return redirect("/knowledge/"+id);}
-            else result=KnowledgeFeedback.page(c.db,id);
-            return api?json(map("result",result),200):view(c,"knowledge-article",map("table","knowledge","article",result.get("article"),"feedback",result.get("feedback")));
+            boolean api=path.startsWith("/api/"),write=knowledgeFeedback.group(3)!=null;method(method,write?"POST":"GET");c.uniqueQuery();String id=knowledgeFeedback.group(2);Map<String,Object> result;
+            if(write){
+                c.noQuery();
+                var input=api ? object(body(c)) : new LinkedHashMap<String,Object>(c.arguments());
+                if(!api) input.remove("csrf");
+                if(input.containsKey("operation")) result=KnowledgeCorrections.respond(c.db,id,input);
+                else {
+                    if(!api){
+                        String helpful=Objects.toString(input.get("helpful"),"");
+                        TypedFields.require(Set.of("true","false").contains(helpful),"Choose whether the article was helpful");
+                        input.put("helpful",Boolean.parseBoolean(helpful));
+                        input.put("version",Service.number(Objects.toString(input.get("version"),""),1,Integer.MAX_VALUE));
+                    }
+                    result=KnowledgeFeedback.submit(c.db,id,input);
+                }
+                if(!api) return redirect("/knowledge/"+id);
+            }
+            else {
+                var args=c.arguments();
+                TypedFields.require(Set.of("correction_offset").containsAll(args.keySet()),"Use correction_offset only");
+                int offset=Service.number(args.getOrDefault("correction_offset","0"),0,Integer.MAX_VALUE-20);
+                result=KnowledgeFeedback.page(c.db,id,offset);
+            }
+            return api?json(map("result",result),200):view(c,"knowledge-article",map("table","knowledge","article",result.get("article"),"feedback",result.get("feedback"),"corrections",result.get("corrections"),"correctionOffset",result.get("correction_offset"),"moreCorrections",result.get("more_corrections")));
         }
         Matcher knowledgeReview=Pattern.compile("/(?:admin/knowledge/([0-9a-f]{32})/feedback|api/openservice/knowledge-feedback/([0-9a-f]{32}))").matcher(path);
         if(knowledgeReview.matches()){

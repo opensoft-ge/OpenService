@@ -1,5 +1,9 @@
 # OpenService adoption roadmap and build order
 
+## Published knowledge corrections, 23 November 2026
+
+**OS-KM-FEEDBACK-01** connects a reader's negative vote to an assigned editor, a published revision and the reader's decision. It advances the knowledge and service catalog workstream and the OS-PARITY-04/08 permission and workflow goals. The next knowledge gaps are ownership-group routing and a clarification or notification channel (OS-KM-FEEDBACK-02), plus conversational feedback (OS-KM-FEEDBACK-03). Delegated catalog ownership and inbound caller email remain separate candidates. [Reader and editor walkthrough](knowledge-corrections.md)
+
 ## Incident caller questions and reminders, 23 November 2026
 
 **OS-ITSM-INC-CALLER-01** delivers a desk question, dated inbox reminders, return to work on a reporter reply, and guarded resolution after the last unanswered request. The operator can see blocked work and resume it under current access. This round belongs to the core incident workstream (OS-PARITY-02/08). **OS-ITSM-INC-CALLER-02** tracks inbound email, team calendars and conversational responses. Other candidates include delegated catalog ownership and reader feedback on knowledge. [Run the caller workflow](caller-information.md)
