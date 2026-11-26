@@ -6,12 +6,20 @@
 <h2 class="account-name" th:text="${task.title}"></h2><p th:text="${'Reader feedback on version '+task.source_version}"></p><p class="knowledge-content" th:text="${task.details}"></p>
 <p class="knowledge-content" th:if="${!task.reader_note.isEmpty()}" th:text="${'Reader requested more work on version '+task.rejected_version+' · '+task.reader_note}"></p>
 <p><span th:if="${task.published_available==1}"><a th:href="@{/knowledge/{id}(id=${task.article_id})}">Read published article</a> · </span><a th:href="@{/record/kb_knowledge/{id}(id=${task.article_id})}">Open article draft</a></p>
-<p th:if="${task.state=='working'}" th:text="${task.owner_name.isEmpty() ? 'Assigned editor unavailable' : 'Assigned to '+task.owner_name}"></p>
+<p th:if="${task.state=='awaiting_reader'}">Waiting for the reader’s reply</p>
+<p class="knowledge-content" th:if="${!task.question.isEmpty()}" th:text="${'Question for the reader · '+task.question}"></p>
+<p class="knowledge-content" th:if="${!task.answer.isEmpty()}" th:text="${'Reader’s reply · '+task.answer}"></p>
+<p th:if="${task.state!='open'}" th:text="${task.owner_name.isEmpty() ? 'Assigned editor unavailable' : 'Assigned to '+task.owner_name}"></p>
 <form method="post" action="/admin/knowledge/corrections" class="record-form">
 <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="feedback_id" th:value="${task.feedback_id}"><input type="hidden" name="revision" th:value="${task.revision}">
 <button class="button" th:if="${task.state=='open'}" name="operation" value="claim">Claim correction</button>
-<button class="button" th:if="${task.state=='working'}" name="operation" value="release">Return to editorial queue</button></form>
-<div th:if="${task.owner_id==queue.viewer_id}"><form method="post" action="/admin/knowledge/corrections" class="record-form">
+<button class="button" th:if="${task.state!='open'}" name="operation" value="release">Return to editorial queue</button></form>
+<div th:if="${task.state=='working' and task.owner_id==queue.viewer_id}">
+<form th:if="${task.published_available==1}" method="post" action="/admin/knowledge/corrections" class="record-form">
+<input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="feedback_id" th:value="${task.feedback_id}"><input type="hidden" name="revision" th:value="${task.revision}">
+<label>Question for the reader<textarea name="question" required maxlength="2000"></textarea></label>
+<button class="button" name="operation" value="ask">Ask for clarification</button></form>
+<form method="post" action="/admin/knowledge/corrections" class="record-form">
 <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="feedback_id" th:value="${task.feedback_id}"><input type="hidden" name="revision" th:value="${task.revision}">
 <label>Explanation for the reader<textarea name="response" required maxlength="2000"></textarea></label>
 <button class="button" name="operation" value="decline">Close without an article change</button></form>

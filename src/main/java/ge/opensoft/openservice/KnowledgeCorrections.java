@@ -23,7 +23,7 @@ final class KnowledgeCorrections {
     // Use the identical publication test in the work queue and at the moment an editor submits.
     private static final String AVAILABLE =
             "live.retired=0 AND NOT EXISTS (SELECT 1 FROM os_record_access a WHERE"
-                + " a.record_id=f.article_id AND a.visibility<>'workspace')";
+                    + " a.record_id=f.article_id AND a.visibility<>'workspace')";
     private static final String CANDIDATE =
             "CASE WHEN "
                     + AVAILABLE
@@ -39,14 +39,14 @@ final class KnowledgeCorrections {
         if (helpful) {
             db.update(
                     "UPDATE os_knowledge_correction SET"
-                        + " state='withdrawn',owner_id='',response='',fixed_version=0,reader_note='',rejected_version=0,revision=revision+1"
+                        + " state='withdrawn',owner_id='',response='',question='',answer='',fixed_version=0,reader_note='',rejected_version=0,revision=revision+1"
                         + " WHERE feedback_id=?",
                     feedback);
         } else {
             db.update(
                     "INSERT INTO os_knowledge_correction(feedback_id) VALUES(?) ON"
                         + " CONFLICT(feedback_id) DO UPDATE SET"
-                        + " state='open',owner_id='',response='',fixed_version=0,reader_note='',rejected_version=0,revision=os_knowledge_correction.revision+1",
+                        + " state='open',owner_id='',response='',question='',answer='',fixed_version=0,reader_note='',rejected_version=0,revision=os_knowledge_correction.revision+1",
                     feedback);
         }
     }
@@ -55,13 +55,44 @@ final class KnowledgeCorrections {
             throws SQLException {
         return db.all(
                 "SELECT t.feedback_id,t.revision,f.version AS"
-                    + " source_version,t.state,t.response,t.fixed_version,t.reader_note FROM"
-                    + " os_knowledge_feedback f JOIN os_knowledge_correction t ON"
+                    + " source_version,t.state,t.response,t.question,t.answer,t.fixed_version,t.reader_note"
+                    + " FROM os_knowledge_feedback f JOIN os_knowledge_correction t ON"
                     + " t.feedback_id=f.feedback_id WHERE f.article_id=? AND f.user_id=? ORDER BY"
                     + " f.version DESC LIMIT 21 OFFSET ?",
                 article,
                 db.viewerId,
                 offset);
+    }
+
+    static String receiptLink(Store.Db db, String feedback) throws SQLException {
+        var receipt =
+                db.one(
+                        "SELECT article_id,version FROM os_knowledge_feedback WHERE feedback_id=?"
+                            + " AND user_id=?",
+                        feedback,
+                        db.viewerId);
+        if (receipt == null) throw new Failure(404, "Correction receipt not found");
+        String article = receipt.get("article_id").toString();
+        int offset = receiptOffset(db, article, receipt.get("version"));
+        KnowledgeFeedback.page(db, article, offset);
+        return receiptPath(article, feedback, offset);
+    }
+
+    static String receiptPath(String article, Object feedback, Object offset) {
+        return "/knowledge/" + article + "?correction_offset=" + offset + "#feedback-" + feedback;
+    }
+
+    private static int receiptOffset(Store.Db db, String article, Object version)
+            throws SQLException {
+        long newer =
+                db.count(
+                        "SELECT COUNT(*) FROM os_knowledge_correction t JOIN os_knowledge_feedback"
+                            + " f ON f.feedback_id=t.feedback_id WHERE f.article_id=? AND"
+                            + " f.user_id=? AND f.version>?",
+                        article,
+                        db.viewerId,
+                        version);
+        return Math.toIntExact(newer / 20 * 20);
     }
 
     private static void editorialAccess(Store.Db db) throws SQLException {
@@ -78,11 +109,11 @@ final class KnowledgeCorrections {
                 SOURCE
                         + PUBLICATION
                         + " LEFT JOIN os_user u ON u.user_id=t.owner_id WHERE t.state IN"
-                        + " ('open','working')";
+                        + " ('open','working','awaiting_reader')";
         var tasks =
                 db.all(
                         "SELECT"
-                            + " t.feedback_id,t.state,t.revision,t.owner_id,t.reader_note,t.rejected_version,COALESCE(u.name,'')"
+                            + " t.feedback_id,t.state,t.revision,t.owner_id,t.question,t.answer,t.reader_note,t.rejected_version,COALESCE(u.name,'')"
                             + " AS owner_name,f.article_id,f.version AS"
                             + " source_version,f.details,original.title,CASE WHEN "
                                 + AVAILABLE
@@ -112,6 +143,7 @@ final class KnowledgeCorrections {
         Set<String> keys =
                 switch (op) {
                     case "claim", "release" -> Set.of("operation", "feedback_id", "revision");
+                    case "ask" -> Set.of("operation", "feedback_id", "revision", "question");
                     case "decline" -> Set.of("operation", "feedback_id", "revision", "response");
                     case "address" ->
                             Set.of("operation", "feedback_id", "revision", "response", "version");
@@ -125,7 +157,9 @@ final class KnowledgeCorrections {
                 Service.number(Objects.toString(input.get("revision")), 1, Integer.MAX_VALUE);
         var task =
                 db.one(
-                        "SELECT t.*,f.article_id,"
+                        "SELECT t.*,f.article_id,f.user_id,CASE WHEN "
+                                + AVAILABLE
+                                + " THEN 1 ELSE 0 END AS published_available,"
                                 + CANDIDATE
                                 + SOURCE
                                 + PUBLICATION
@@ -143,15 +177,40 @@ final class KnowledgeCorrections {
             if (!state.equals("open")) throw new Failure(409, "Claim an open correction");
             state = "working";
             owner = db.viewerId;
+        } else if (op.equals("release")) {
+            if (!Set.of("working", "awaiting_reader").contains(state))
+                throw new Failure(409, "Only an assigned correction can return to the queue");
+            if (state.equals("awaiting_reader"))
+                db.update("UPDATE os_knowledge_correction SET question='' WHERE feedback_id=?", id);
+            state = "open";
+            owner = "";
         } else {
             if (!state.equals("working"))
                 throw new Failure(409, "An editor must first claim the correction");
-            if (op.equals("release")) {
-                state = "open";
-                owner = "";
+            if (!owner.equals(db.viewerId))
+                throw new Failure(403, "Only the assigned editor can work on this correction");
+            if (op.equals("ask")) {
+                if (!task.get("published_available").equals(1))
+                    throw new Failure(
+                            409, "The reader needs a current workspace publication to answer");
+                String question = WorkJobs.text(input.get("question"), 2000);
+                db.update(
+                        "UPDATE os_knowledge_correction SET question=?,answer='' WHERE"
+                            + " feedback_id=?",
+                        question,
+                        id);
+                String notice = id();
+                if (db.update(
+                                "INSERT INTO os_notice(notice_id,user_id,message,created_at) SELECT"
+                                    + " ?,user_id,?,? FROM os_user WHERE user_id=? AND active=1 AND"
+                                    + " notifications=1",
+                                notice,
+                                "An editor has a question about your article feedback.",
+                                System.currentTimeMillis(),
+                                task.get("user_id"))
+                        == 1) NoticeTargets.attach(db, notice, "knowledge_reply", id);
+                state = "awaiting_reader";
             } else {
-                if (!owner.equals(db.viewerId))
-                    throw new Failure(403, "Only the current editor can finish this correction");
                 response = WorkJobs.text(input.get("response"), 2000);
                 if (op.equals("address")) {
                     fixed =
@@ -206,35 +265,49 @@ final class KnowledgeCorrections {
         var page = KnowledgeFeedback.page(db, article);
         String op = WorkJobs.text(input.get("operation"), 20);
         boolean accept = op.equals("accept_correction");
-        require(accept || op.equals("reopen_correction"), "Choose accept or request more work");
+        boolean reply = op.equals("reply");
+        require(
+                Set.of("accept_correction", "reopen_correction", "reply").contains(op),
+                "Choose a correction response");
         require(
                 input.keySet()
                         .equals(
                                 accept
                                         ? Set.of("operation", "feedback_id", "revision")
-                                        : Set.of("operation", "feedback_id", "revision", "reason")),
+                                        : Set.of(
+                                                "operation",
+                                                "feedback_id",
+                                                "revision",
+                                                reply ? "answer" : "reason")),
                 "Supply the correction and its reviewed revision");
         String id = JourneyForms.id(input, "feedback_id");
         int revision =
                 Service.number(Objects.toString(input.get("revision")), 1, Integer.MAX_VALUE);
         var task =
                 db.one(
-                        "SELECT t.* FROM os_knowledge_correction t JOIN os_knowledge_feedback f ON"
-                            + " t.feedback_id=f.feedback_id WHERE t.feedback_id=? AND"
-                            + " f.article_id=? AND f.user_id=?",
+                        "SELECT t.*,f.version FROM os_knowledge_correction t JOIN"
+                            + " os_knowledge_feedback f ON t.feedback_id=f.feedback_id WHERE"
+                            + " t.feedback_id=? AND f.article_id=? AND f.user_id=?",
                         id,
                         article,
                         db.viewerId);
         if (task == null) throw new Failure(404, "Correction receipt not found");
-        if (!task.get("revision").equals(revision) || !"addressed".equals(task.get("state")))
+        if (!task.get("revision").equals(revision)
+                || !(reply ? "awaiting_reader" : "addressed").equals(task.get("state")))
             throw new Failure(409, "The correction has changed; review the current receipt");
-        if (accept) {
+        if (reply) {
+            db.update(
+                    "UPDATE os_knowledge_correction SET"
+                        + " state='working',answer=?,revision=revision+1 WHERE feedback_id=?",
+                    WorkJobs.text(input.get("answer"), 2000),
+                    id);
+        } else if (accept) {
             if (!object(page.get("article")).get("version").equals(task.get("fixed_version")))
                 throw new Failure(
                         409, "The published article has changed; ask the editor to review it");
             db.update(
                     "UPDATE os_knowledge_correction SET state='accepted',revision=revision+1 WHERE"
-                        + " feedback_id=?",
+                            + " feedback_id=?",
                     id);
         } else {
             String reason = WorkJobs.text(input.get("reason"), 2000);
@@ -249,7 +322,7 @@ final class KnowledgeCorrections {
                 db,
                 db.viewerId,
                 db.viewerId,
-                "knowledge.correction_" + (accept ? "accepted" : "reopened"),
+                "knowledge.correction_" + (reply ? "replied" : accept ? "accepted" : "reopened"),
                 map(
                         "article_id",
                         article,
@@ -259,6 +332,7 @@ final class KnowledgeCorrections {
                         task.get("fixed_version"),
                         "revision",
                         revision));
-        return KnowledgeFeedback.page(db, article);
+        int offset = reply ? receiptOffset(db, article, task.get("version")) : 0;
+        return KnowledgeFeedback.page(db, article, offset);
     }
 }

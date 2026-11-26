@@ -79,6 +79,72 @@ final class KnowledgeCorrectionAcceptance {
                         auth(ADMIN)));
     }
 
+    private Map<String, Object> ask(String question) throws Exception {
+        var request = action("ask");
+        request.put("question", question);
+        return request;
+    }
+
+    private String clarify() throws Exception {
+        String question = "Which floor has the temporary desk?";
+        var request = ask(question);
+        expect(403, send(request, ADMIN));
+        expect(400, send(ask(" "), EDITOR));
+        result(send(request, EDITOR));
+        expect(409, send(request, EDITOR));
+        assertEquals("awaiting_reader", task().get("state"));
+        assertEquals(
+                question, objects(page(url, READER).get("corrections")).getFirst().get("question"));
+        assertEquals(0, object(page(url, READER).get("feedback")).get("reviewed"));
+        assertTrue(objects(page(url, OTHER).get("corrections")).isEmpty());
+        String notice;
+        try (var db = h.store.open()) {
+            var row =
+                    db.one(
+                            "SELECT n.notice_id,n.message FROM os_notice n JOIN os_notice_target t"
+                                + " ON t.notice_id=n.notice_id WHERE t.kind='knowledge_reply' AND"
+                                + " t.target_id=?",
+                            feedbackId);
+            assertFalse(row.get("message").toString().contains(question));
+            notice = "/api/openservice/notifications/" + row.get("notice_id") + "/context";
+        }
+        expect(404, h.get(notice, auth(OTHER)));
+        assertTrue(page(notice, READER).toString().contains(article));
+        var reply = action("reply");
+        reply.put("answer", "It is on the second floor.");
+        expect(404, h.json("POST", url + "/feedback", reply, auth(OTHER)));
+        var blank = new LinkedHashMap<>(reply);
+        blank.put("answer", "  ");
+        expect(400, h.json("POST", url + "/feedback", blank, auth(READER)));
+        expect(409, send(ask("A second question"), EDITOR));
+        result(send(action("release"), ADMIN));
+        expect(409, h.json("POST", url + "/feedback", reply, auth(READER)));
+        result(send(action("claim"), EDITOR));
+        expect(
+                200,
+                h.json(
+                        "POST",
+                        "/api/openservice/me/notifications",
+                        map("enabled", false),
+                        auth(READER)));
+        result(send(ask(question), EDITOR));
+        reply.put("revision", task().get("revision"));
+        result(h.json("POST", url + "/feedback", reply, auth(READER)));
+        expect(409, h.json("POST", url + "/feedback", reply, auth(READER)));
+        assertEquals("working", task().get("state"));
+        assertEquals(EDITOR, task().get("owner_name"));
+        assertEquals(reply.get("answer"), task().get("answer"));
+        try (var db = h.store.open()) {
+            assertEquals(
+                    1,
+                    db.count(
+                            "SELECT COUNT(*) FROM os_notice_target WHERE kind='knowledge_reply' AND"
+                                + " target_id=?",
+                            feedbackId));
+        }
+        return notice;
+    }
+
     private void journey() throws Exception {
         h.account(READER, "requester");
         h.account(OTHER, "reader");
@@ -155,6 +221,7 @@ final class KnowledgeCorrectionAcceptance {
         expect(409, send(decline, EDITOR));
         feedback(1, false, "B is now permanent");
         result(send(action("claim"), EDITOR));
+        String clarificationNotice = clarify();
         var fix = action("address");
         fix.putAll(map("response", "We published the new office.", "version", 1));
         expect(409, send(fix, EDITOR));
@@ -264,6 +331,9 @@ final class KnowledgeCorrectionAcceptance {
         var recent = page(url, READER);
         assertEquals(true, recent.get("more_corrections"));
         assertEquals(20, objects(recent.get("corrections")).size());
+        assertEquals(
+                "/knowledge/" + article + "?correction_offset=20#feedback-" + feedbackId,
+                page(clarificationNotice, READER).get("url"));
         var older = page(url + "?correction_offset=20", READER);
         assertEquals(false, older.get("more_corrections"));
         assertEquals("accepted", objects(older.get("corrections")).getFirst().get("state"));
@@ -272,17 +342,29 @@ final class KnowledgeCorrectionAcceptance {
                         .contains("Newer corrections"));
         assertTrue(
                 objects(page(url + "?correction_offset=20", OTHER).get("corrections")).isEmpty());
+        String originalFeedback = feedbackId;
+        feedbackId = task().get("feedback_id").toString();
+        result(send(action("claim"), ADMIN));
+        result(send(ask("Does the earlier report still apply?"), ADMIN));
+        var olderReply = action("reply");
+        olderReply.put("answer", "The same desk is affected.");
+        publish();
+        feedback(25, false, "Separate feedback for today");
+        var answeredPage = result(h.json("POST", url + "/feedback", olderReply, auth(READER)));
+        assertEquals(20, answeredPage.get("correction_offset"));
+        assertEquals(
+                feedbackId, objects(answeredPage.get("corrections")).getFirst().get("feedback_id"));
         try (var db = h.store.open()) {
             assertEquals(
                     1,
                     db.count(
                             "SELECT COUNT(*) FROM os_security_event WHERE"
-                                + " action='knowledge.correction_accepted'"));
+                                    + " action='knowledge.correction_accepted'"));
             assertEquals(
                     1,
                     db.count(
                             "SELECT COUNT(*) FROM os_security_event WHERE"
-                                + " action='knowledge.correction_reopened'"));
+                                    + " action='knowledge.correction_reopened'"));
             String admin = PlatformFoundationTest.bind(db);
             RecordAccess.change(
                     db,
@@ -293,7 +375,14 @@ final class KnowledgeCorrectionAcceptance {
         }
         expect(404, h.get(url, auth(READER)));
         expect(404, h.json("POST", url + "/feedback", accept, auth(READER)));
+        expect(404, h.get(clarificationNotice, auth(READER)));
+        expect(409, send(ask("Can you still see this article?"), ADMIN));
         assertEquals(0, task().get("published_available"));
+        try (var db = h.store.open()) {
+            db.update("DELETE FROM os_knowledge_feedback WHERE feedback_id=?", originalFeedback);
+            db.connection.commit();
+        }
+        expect(404, h.get(clarificationNotice, auth(READER)));
     }
 
     private int objectFeedbackRevision() throws Exception {

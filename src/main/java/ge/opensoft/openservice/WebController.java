@@ -860,7 +860,11 @@ public class WebController {
                     }
                     result=KnowledgeFeedback.submit(c.db,id,input);
                 }
-                if(!api) return redirect("/knowledge/"+id);
+                if (!api) {
+                    if ("reply".equals(input.get("operation")))
+                        return redirect(KnowledgeCorrections.receiptPath(id, input.get("feedback_id"), result.get("correction_offset")));
+                    return redirect("/knowledge/"+id);
+                }
             }
             else {
                 var args=c.arguments();

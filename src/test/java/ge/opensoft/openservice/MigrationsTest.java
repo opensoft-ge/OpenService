@@ -15,6 +15,34 @@ import java.util.concurrent.*;
 
 class MigrationsTest {
     @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void clarificationUpgradePreservesAssignedCorrections(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        String feedback;
+        try (var db = new Store(env).open()) {
+            String editor = PlatformFoundationTest.bind(db);
+            String article = KnowledgeSearchAcceptance.article(db, editor, "Office hours", "Open until five");
+            KnowledgeFeedback.submit(db, article, Values.map("version", 1, "helpful", false, "details", "Which days?"));
+            var task = Values.objects(KnowledgeCorrections.queue(db, Map.of()).get("tasks")).getFirst();
+            feedback = task.get("feedback_id").toString();
+            KnowledgeCorrections.act(db, Values.map("feedback_id", feedback, "revision", 1, "operation", "claim"));
+            db.update("ALTER TABLE os_knowledge_correction DROP COLUMN question");
+            db.update("ALTER TABLE os_knowledge_correction DROP COLUMN answer");
+            db.update("DELETE FROM os_migration WHERE version=116");
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            var task = Values.objects(KnowledgeCorrections.queue(db, Map.of()).get("tasks")).getFirst();
+            assertEquals(feedback, task.get("feedback_id"));
+            assertEquals("working", task.get("state"));
+            assertEquals(2, task.get("revision"));
+            assertEquals("", task.get("question"));
+            assertEquals("", task.get("answer"));
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {false,true})
     void requestSurveyUpgradeIsProspective(boolean postgres) throws Exception {
         var env=configuration(postgres);

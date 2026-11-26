@@ -1,5 +1,13 @@
 # OpenService adoption roadmap and build order
 
+## Knowledge correction clarification, 26 November 2026
+
+**OS-KM-FEEDBACK-02** is partial. This pass closes the reader/editor clarification handoff within the knowledge workstream (OS-PARITY-04/08). The editor asks the original reader, the reader replies and the editor resumes the correction through publication and acceptance. Delegated ownership and email delivery remain P1. They require article-to-group authority, current membership checks and delivery receipts. Accept those when a new owner can finish the correction after reassignment and a removed owner loses editorial access. [Walkthrough and contract](knowledge-corrections.md#clarification-contract)
+
+**OS-KM-FEEDBACK-04** is an open P2 reporting gap. Brazil documents elapsed time per feedback-task state. A manager should be able to distinguish time spent with editors from time spent awaiting readers across multiple reassignments and questions. This depends on retained state intervals and knowledge-base scope. [Feedback task metrics](https://www.servicenow.com/docs/r/servicenow-platform/knowledge-management/track-feedback-task-metrics.html)
+
+Keep permission-checked assistance for article creation under OS-KM-FEEDBACK-03. The current manual exchange adds no model action. Alternatives considered were sampled multi-question request surveys (OS-REQ-SURVEY-02) and inbound incident replies (OS-ITSM-INC-CALLER-02). Their delegated design and channel dependencies remain open. Next research should cover authenticated inbound replies and loop prevention in the incident workflow. [Agent Workspace article creation](https://www.servicenow.com/docs/r/servicenow-platform/knowledge-management/create-article-feedback-agent.html)
+
 ## Request satisfaction after fulfillment, 24 November 2026
 
 **OS-REQ-SURVEY-01** connects native request completion with private employee feedback and an edition-specific desk report. It advances the core reporting workstream and OS-PARITY-02/07/08. OS-REQ-SURVEY-02 tracks sampling, delegated survey administration, richer questionnaires and email. Accept it when a scoped manager can run a sampled multi-question survey and delivery retries preserve the invitation. OS-REQ-SURVEY-03 tracks employee-confirmed conversational responses. Inbound caller replies and knowledge ownership-group routing remain open in their existing workstreams. [Desk walkthrough and scope](request-satisfaction.md)

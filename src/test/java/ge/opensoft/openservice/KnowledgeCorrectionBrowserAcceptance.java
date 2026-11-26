@@ -45,7 +45,21 @@ final class KnowledgeCorrectionBrowserAcceptance {
                             .filter(new Locator.FilterOptions().setHasText(title));
             work.getByText("Claim correction").click();
             assertThat(work).containsText("Assigned to admin");
+            work.getByLabel("Question for the reader").fill("Where is the new desk?");
+            work.getByText("Ask for clarification").press("Enter");
+            assertThat(work).containsText("Waiting for the reader’s reply");
             ReleaseBrowserAcceptance.accessible(editor);
+            reader.navigate(h.base() + "/account/notifications");
+            reader.getByText("Review related work").click();
+            assertThat(reader.locator("main")).containsText("Where is the new desk?");
+            ReleaseBrowserAcceptance.accessible(reader);
+            String receiptUrl = reader.url();
+            reader.getByLabel("Your reply to the editor").fill("Reception confirmed office B.");
+            reader.getByText("Send reply").press("Enter");
+            assertThat(reader.locator("main")).containsText("Under editorial review");
+            assertThat(reader).hasURL(receiptUrl);
+            editor.reload();
+            assertThat(work).containsText("Reception confirmed office B.");
             work.getByRole(
                             AriaRole.LINK,
                             new Locator.GetByRoleOptions().setName("Open article draft"))

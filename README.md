@@ -103,7 +103,7 @@ See [API scope](docs/api.md), [migration guide](docs/migration.md), [architectur
 
 ## Development and verification
 
-Source builds use Java 27, Spring Boot 4.2.0 and the Maven wrapper. Operators use the published Docker image.
+Source builds use Eclipse Temurin 27.0.1.1+4, Spring Boot 4.2.0 and the Maven wrapper. Set `JAVA_HOME` to the patched JDK before running the wrapper. Operators use the published Docker image.
 
 ```bash
 sh scripts/install-browser.sh

@@ -20,6 +20,8 @@
   </licenses>
   <properties>
     <java.version>27</java.version>
+    <!-- Maven Enforcer represents Temurin 27.0.1.1 as 27.0.1-1. -->
+    <jdk.enforcer.version>27.0.1-1</jdk.enforcer.version>
     <jacoco.version>0.8.16</jacoco.version>
   </properties>
   <dependencies>
@@ -108,7 +110,7 @@
             <configuration>
               <rules>
                 <requireJavaVersion>
-                  <version>[27,28)</version>
+                  <version>[${jdk.enforcer.version}]</version>
                 </requireJavaVersion>
                 <requireMavenVersion>
                   <version>[3.9.9,)</version>
