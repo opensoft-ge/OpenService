@@ -1,5 +1,24 @@
 # OpenService adoption roadmap and build order
 
+## Incident email replies, 27 November 2026
+
+**OS-ITSM-INC-MAIL-01**, implemented (primary workstream 6, secondary 10; OS-PARITY-02/03/08). It removes the email dependency that OS-ITSM-INC-CALLER-02 and OS-ITSM-INC-CLOSE-02 shared.
+- An opted-in employee receives the desk's caller question, reminders and resolution at a verified address, with a randomized reply reference.
+- A reply through the trusted inbound mailbox resumes work and notifies the assignee.
+- "Please reopen" reopens a resolved incident, or opens the linked follow-up for a closed one.
+- Eligibility is rechecked before transport, and redelivery is idempotent. [Employee and operator walkthrough](incident-email.md)
+
+Still open:
+- **OS-ITSM-INC-CALLER-02**: tenant holiday calendars and conversational answers.
+- **OS-ITSM-INC-CLOSE-02**: configurable copied fields for a reopened closed incident (`clone_fields_on_reopen`) and reply attachments.
+- **OS-DISC-INBOUND-MAIL-02** (new, missing/P2, WS10): native message parsing. This covers watermark/reply-prefix/record-number classification, forward handling and loop suppression for auto-replies and bounces; the gateway currently supplies these. Acceptance: one raw RFC 5322 reply, one forward and one auto-reply, processed with no gateway preprocessing, produce comment, new-record and ignored outcomes respectively.
+
+The Brazil watermark page returned 404 and remains unverified.
+
+Selection: the last six rounds were four catalog/knowledge (WS9), one reporting (WS14) and one approval (WS7) round. This one returns to the core incident journey through notifications. Alternatives kept for later: sampled multi-question surveys (OS-REQ-SURVEY-02, WS14), conditional approval coverage (OS-ITSM-APR-04, WS7) and reusable major-incident communication plans (OS-ITSM-MIM-COM-02, WS6). AI assistance for drafting the desk's public question remains under OS-AI-002. Email alone adds no model action.
+
+Discovery checkpoint (2026-11-27): Brazil inbound email actions and processing were reviewed; the watermark page was missing. Next research: outbound notification watermark configuration and incident resolution notification templates.
+
 ## Knowledge correction clarification, 26 November 2026
 
 **OS-KM-FEEDBACK-02** is partial. This pass closes the reader/editor clarification handoff within the knowledge workstream (OS-PARITY-04/08). The editor asks the original reader, the reader replies and the editor resumes the correction through publication and acceptance. Delegated ownership and email delivery remain P1. They require article-to-group authority, current membership checks and delivery receipts. Accept those when a new owner can finish the correction after reassignment and a removed owner loses editorial access. [Walkthrough and contract](knowledge-corrections.md#clarification-contract)

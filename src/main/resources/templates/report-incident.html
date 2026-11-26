@@ -6,6 +6,7 @@
 <label for="summary">What stopped working?</label><input id="summary" name="short_description" maxlength="200" required>
 <label for="details">What happened?</label><textarea id="details" name="description" rows="4" maxlength="8000"></textarea>
 <button class="button primary">Send to service desk</button></form></section>
+<section class="panel" th:if="${email!=null}"><h2>Email updates</h2><p th:text="${email.enabled==1 ? 'Desk questions and resolutions are emailed to your verified address. Reply to answer, or reply with “Please reopen” in the subject to reopen a resolved report.' : 'Email is off. Questions and resolutions appear in Notifications.'}"></p><p th:if="${!email.verified_email}">Verify your email address in your profile before email can be sent.</p><p th:if="${email.verified_email and !email.mailbox}">Your organization has not configured a reply mailbox for your email domain.</p><form method="post" action="/reported-incidents/email"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${email.revision}"><input type="hidden" name="enabled" th:value="${email.enabled!=1}"><button class="button" th:text="${email.enabled==1 ? 'Turn off email updates' : 'Email me desk questions and resolutions'}"></button></form></section>
 <section class="panel"><h2>My reported problems</h2><p th:if="${reports.isEmpty()}">No problems reported yet.</p>
 <ul><li th:each="r : ${reports}"><a th:href="@{/reported-incidents/{id}(id=${r.incident_id})}" th:text="${r.summary}"></a></li></ul></section>
 </main></html>

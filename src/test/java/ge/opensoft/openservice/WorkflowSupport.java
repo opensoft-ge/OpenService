@@ -17,6 +17,8 @@ import java.util.regex.*;
 
 abstract class WorkflowSupport {
     @Test void callerInformationJourney() throws Exception { CallerInformationAcceptance.run(this); }
+    @Test void incidentEmailJourney() throws Exception { IncidentMailAcceptance.run(this); }
+    @Test void incidentEmailEligibility() throws Exception { IncidentMailAcceptance.eligibility(this); }
     @Test void standardIncidentFamily() throws Exception { IncidentFamilyAcceptance.run(this); }
     @Test void employeeIncidentIntake() throws Exception { EmployeeIncidentAcceptance.run(this); }
     @Test void operationalGovernance() throws Exception { OperationalJourneys.governance(this); }
@@ -500,6 +502,7 @@ abstract class WorkflowSupport {
         try (var db = store.open()) {
             for (String table :
                     List.of(
+                            "os_incident_mail", "os_incident_mail_preference",
                             "os_caller_request",
                             "os_incident_followup", "os_incident_timer",
                             "os_report_reply", "os_reported_incident", "os_starter_desk", "os_connector_worker", "os_transaction_sample", "os_synthetic_sample", "os_import_receipt",

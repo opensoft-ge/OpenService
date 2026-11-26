@@ -61,6 +61,15 @@ final class SmtpDelivery implements DeliveryWorker.Sender {
         var helper = new MimeMessageHelper(message, "UTF-8");
         helper.setFrom(from);
         helper.setTo(payload.get("email").toString());
+        if("incident".equals(payload.get("type"))){
+            helper.setReplyTo(payload.get("reply_to").toString());
+            helper.setSubject(IncidentMail.subject(payload));
+            helper.setText(IncidentMail.text(base,payload));
+            message.saveChanges();
+            message.setHeader("Message-ID", "<" + id + "@openservice.invalid>");
+            sender.send(message);
+            return;
+        }
         boolean reply="customer_reply".equals(payload.get("type"));
         boolean duty="duty".equals(payload.get("type"));
         helper.setSubject(duty?"OpenService on-call incident":reply?"OpenService customer support reply":"OpenService account access");

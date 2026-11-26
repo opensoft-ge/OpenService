@@ -1,5 +1,24 @@
 # ServiceNow compatibility ledger
 
+## Incident email replies, 27 November 2026
+
+**OS-ITSM-INC-MAIL-01, implemented** (blueprint incident and notification sections; OS-PARITY-02/03/08).
+
+Brazil documents three email behaviors (release notes; reopening an incident; inbound email actions and processing; retrieved 2026-11-23 and 2026-11-26):
+- An emailed caller answer moves the incident to In Progress and notifies the assignee.
+- A resolved incident reopens from its resolution email.
+- A "Please reopen" reply to a closed incident creates a new incident.
+
+OpenService implements these for opted-in, verified employees through a trusted gateway, using randomized thread references.
+
+Deliberate local differences:
+- The address must map to one verified requester, rather than to the first active user.
+- No subject record-number matching.
+- Forward and loop handling stay with the gateway (OS-DISC-INBOUND-MAIL-02).
+- A follow-up copies the summary and email text, not a configurable field list.
+
+The watermark page returned HTTP 404 and is unverified. Brazil Patch 2 remains the confirmed GA family patch. [Walkthrough and limits](incident-email.md)
+
 ## Knowledge feedback clarification, 26 November 2026
 
 **OS-KM-FEEDBACK-02, partial** (blueprint A2/A3, OS-PARITY-04/08). The native portal covers an assigned editor’s question, the original reader’s private reply, a preference-aware inbox link and the return to editorial work. Existing review controls govern publication and reader acceptance. ServiceNow Brazil also documents email, internal work notes and ownership-group routing. Those capabilities remain separate. The confirmed public family baseline is Brazil Patch 2. A later patch and a separate Knowledge Management Store application version were unverified. [Implementation and acceptance](knowledge-corrections.md#clarification-contract) · [Feedback task procedure](https://www.servicenow.com/docs/r/servicenow-platform/knowledge-management/review-reassign-feedback-task.html) · [Brazil GA announcement](https://www.servicenow.com/community/upgrades-and-patching-blogs/brazil-patch-2-ga-family-release-now-available/ba-p/3618406)

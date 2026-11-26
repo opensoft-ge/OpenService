@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 116;
+    static final int VERSION = 117;
 
     private Migrations() {}
 
@@ -934,6 +934,12 @@ final class Migrations {
             addColumn(db, "os_knowledge_correction", "question", "TEXT NOT NULL DEFAULT ''");
             addColumn(db, "os_knowledge_correction", "answer", "TEXT NOT NULL DEFAULT ''");
             db.update("INSERT INTO os_migration(version,name) VALUES(116,?)", "reader clarification on knowledge corrections");
+        }
+        if (version < 117) {
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_mail_preference(user_id VARCHAR(32) PRIMARY KEY,enabled INTEGER NOT NULL,revision INTEGER NOT NULL)");
+            db.update("CREATE TABLE IF NOT EXISTS os_incident_mail(mail_id VARCHAR(32) PRIMARY KEY,incident_id VARCHAR(32) NOT NULL,user_id VARCHAR(32) NOT NULL,kind VARCHAR(20) NOT NULL,state VARCHAR(20) NOT NULL,job_id VARCHAR(32) NOT NULL,thread_id VARCHAR(32) NOT NULL,created_at BIGINT NOT NULL)");
+            db.update("CREATE INDEX IF NOT EXISTS ix_os_incident_mail_pending ON os_incident_mail(state,created_at,mail_id)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(117,?)", "employee incident email with verified inbound replies");
         }
     }
 

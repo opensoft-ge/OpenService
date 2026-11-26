@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 class MigrationsTest {
+    private static String id() { return Values.id(); }
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void clarificationUpgradePreservesAssignedCorrections(boolean postgres) throws Exception {
@@ -28,7 +29,7 @@ class MigrationsTest {
             KnowledgeCorrections.act(db, Values.map("feedback_id", feedback, "revision", 1, "operation", "claim"));
             db.update("ALTER TABLE os_knowledge_correction DROP COLUMN question");
             db.update("ALTER TABLE os_knowledge_correction DROP COLUMN answer");
-            db.update("DELETE FROM os_migration WHERE version=116");
+            db.update("DELETE FROM os_migration WHERE version>=116");
             db.connection.commit();
         }
         try (var db = new Store(env).open()) {
@@ -39,6 +40,27 @@ class MigrationsTest {
             assertEquals(2, task.get("revision"));
             assertEquals("", task.get("question"));
             assertEquals("", task.get("answer"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
+    void incidentEmailUpgradeStartsOptedOut(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            db.update("DROP TABLE os_incident_mail");
+            db.update("DROP TABLE os_incident_mail_preference");
+            db.update("DELETE FROM os_migration WHERE version=117");
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            assertEquals(Migrations.VERSION, db.count("SELECT MAX(version) FROM os_migration"));
+            assertEquals(0, db.count("SELECT COUNT(*) FROM os_incident_mail_preference"));
+            assertEquals(0, db.count("SELECT COUNT(*) FROM os_incident_mail"));
+            String admin = PlatformFoundationTest.bind(db);
+            IncidentMail.offer(db, id(), admin, "resolution", 1);
+            assertEquals(0, db.count("SELECT COUNT(*) FROM os_incident_mail"));
         }
     }
 

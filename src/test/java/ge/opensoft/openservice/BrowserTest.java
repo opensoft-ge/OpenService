@@ -32,6 +32,7 @@ class BrowserTest {
     @Test void delegatedOfferingHandoff() throws Exception { CatalogueAuthorBrowser.run(this); }
     @Test void knowledgeCorrectionHandoff() throws Exception { KnowledgeCorrectionBrowserAcceptance.run(this); }
     @Test void callerInformationHandoff() throws Exception { CallerInformationBrowserAcceptance.run(this); }
+    @Test void incidentEmailPreference() throws Exception { IncidentMailBrowserAcceptance.run(this); }
     @Test void incidentResolutionWindow() throws Exception { IncidentClosureBrowserAcceptance.run(this); }
     @Test void standardIncidentFamilyJourney() throws Exception { IncidentFamilyBrowserAcceptance.run(this); }
 

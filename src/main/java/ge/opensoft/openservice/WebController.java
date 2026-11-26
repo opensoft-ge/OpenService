@@ -218,7 +218,7 @@ public class WebController {
                         && !path.matches(
                                 "/(?:account|api/openservice/me)/sessions/[0-9a-f]{32}/revoke")
                         && !(context.role().equals("requester")
-                                && (path.matches("/(?:api/openservice/)?reported-incidents(?:/[0-9a-f]{32})?") || path.matches("/(?:enterprise|api/openservice/enterprise)/(?:access|studio|sales|apps|guides|impact|licenses|assistant|workplace|walkup|suppliers)/global") || path.matches("/(?:api/openservice/)?catalogue-authoring/[0-9a-f]{32}") || path.matches("/intake/[0-9a-f]{32}") || path.matches("/(?:record/customer_case|api/openservice/customer-cases)/[0-9a-f]{32}/resolution") || Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path) || path.matches("/(?:customer-service|api/openservice/customer-service)/entitlements/[0-9a-f]{32}") || path.matches("/(?:catalogue/[0-9a-f]{32}(?:/assistant)?|api/openservice/catalogue/[0-9a-f]{32}/(?:order|assistant))")))
+                                && (path.matches("/(?:api/openservice/)?reported-incidents(?:/[0-9a-f]{32}|/email)?") || path.matches("/(?:enterprise|api/openservice/enterprise)/(?:access|studio|sales|apps|guides|impact|licenses|assistant|workplace|walkup|suppliers)/global") || path.matches("/(?:api/openservice/)?catalogue-authoring/[0-9a-f]{32}") || path.matches("/intake/[0-9a-f]{32}") || path.matches("/(?:record/customer_case|api/openservice/customer-cases)/[0-9a-f]{32}/resolution") || Set.of("/requests", "/api/openservice/requests", "/customer-service/notifications", "/api/openservice/customer-service/notifications").contains(path) || path.matches("/(?:customer-service|api/openservice/customer-service)/entitlements/[0-9a-f]{32}") || path.matches("/(?:catalogue/[0-9a-f]{32}(?:/assistant)?|api/openservice/catalogue/[0-9a-f]{32}/(?:order|assistant))")))
                         && !path.matches("/(?:record/[^/]+/[0-9a-f]{32}/collaboration|api/openservice/collaboration/[^/]+/[0-9a-f]{32})")
                         && !path.matches("/(?:employee-service|api/openservice/employee-service)/(?:services|cases)/[0-9a-f]{32}")
                         && !path.matches("/(?:api/openservice/)?request-surveys/[0-9a-f]{32}")
@@ -1518,6 +1518,12 @@ public class WebController {
             }
             return view(c,"starter-desk",map("table","starter","desk",StarterDesk.settings(c.db),"groups",RecordAccess.groups(c.db)));
         }
+        if(Set.of("/reported-incidents/email","/api/openservice/reported-incidents/email").contains(path)){
+            method(method,"GET","POST");c.noQuery();c.uniqueQuery();boolean api=path.startsWith("/api/");
+            if(method.equals("GET"))return api?json(map("result",IncidentMail.preference(c.db)),200):redirect("/reported-incidents");
+            Object input;if(api)input=body(c);else{TypedFields.require(Set.of("true","false").contains(c.parameter("enabled",""))&&c.parameter("revision","").matches("[0-9]{1,9}"),"Choose email on or off");input=map("revision",Integer.parseInt(c.parameter("revision","")),"enabled",Boolean.parseBoolean(c.parameter("enabled","")));}
+            var preference=IncidentMail.preference(c.db,input);return api?json(map("result",preference),200):redirect("/reported-incidents");
+        }
         Matcher employeeReportRoute=Pattern.compile("/(?:api/openservice/)?reported-incidents(?:/([0-9a-f]{32}))?").matcher(path);
         if(employeeReportRoute.matches()) {
             if(!Set.of("admin","agent","requester").contains(c.role())) throw new Failure(403,"Service desk access required");
@@ -1541,7 +1547,7 @@ public class WebController {
             }
             if(reportId==null) {
                 var rows=EmployeeIncidents.mine(c.db);
-                return api?json(map("result",rows),200):view(c,"report-incident",map("table","incident","reports",rows,"key",id(),"desk",StarterDesk.settings(c.db)));
+                return api?json(map("result",rows),200):view(c,"report-incident",map("table","incident","reports",rows,"key",id(),"desk",StarterDesk.settings(c.db),"email",c.role().equals("requester")?IncidentMail.preference(c.db):null));
             }
             var receipt=IncidentClosure.receipt(c.db,reportId);
             return api?json(map("result",receipt),200):view(c,"reported-incident",map("table","incident","report",receipt,"key",id()));

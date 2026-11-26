@@ -109,6 +109,7 @@ final class IncidentClosure {
         } else if ("6".equals(before.get("state"))) {
             activity(db, id, now);
         } else {
+            IncidentMail.resolved(db, id, now);
             var config = policy(db);
             int days = ((Number) config.get("days")).intValue();
             if (days == 0 || IncidentFamilies.major(db, id.toString())) return;

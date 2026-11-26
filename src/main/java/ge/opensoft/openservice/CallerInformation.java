@@ -151,6 +151,7 @@ final class CallerInformation {
                 message,
                 now);
         NoticeTargets.attach(db, key, kind, incident);
+        if (kind.equals("caller_report")) IncidentMail.offer(db, incident, user, "question", now);
     }
 
     private static void notifyResponsibleDesk(Store.Db db, Map<String, Object> item, long now)

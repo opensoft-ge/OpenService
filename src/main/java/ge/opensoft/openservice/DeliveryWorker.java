@@ -47,6 +47,7 @@ final class DeliveryWorker {
     boolean runOne(long now) throws Exception {
         Map<String, Object> job;
         try (var db = store.open()) {
+            IncidentMail.queue(store, db, now);
             job = Outbox.claim(db, now);
             db.connection.commit();
         }
