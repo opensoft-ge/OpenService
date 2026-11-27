@@ -51,7 +51,7 @@ class MigrationsTest {
             PlatformFoundationTest.bind(db);
             db.update("DROP TABLE os_incident_mail");
             db.update("DROP TABLE os_incident_mail_preference");
-            db.update("DELETE FROM os_migration WHERE version=117");
+            db.update("DELETE FROM os_migration WHERE version>=117");
             db.connection.commit();
         }
         try (var db = new Store(env).open()) {
@@ -61,6 +61,36 @@ class MigrationsTest {
             String admin = PlatformFoundationTest.bind(db);
             IncidentMail.offer(db, id(), admin, "resolution", 1);
             assertEquals(0, db.count("SELECT COUNT(*) FROM os_incident_mail"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
+    void briefingUpgradeKeepsEarlierSchedulesInboxOnly(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        String incident;
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            incident = PlatformFoundationTest.record(db, "incident", "Earlier outage");
+            MajorIncidents.command(db, incident, Values.map("operation", "propose", "revision", 0, "record_revision", 0, "reason", "Regional disruption", "impact", "Branches offline"));
+            MajorIncidents.command(db, incident, Values.map("operation", "accept", "revision", 1, "record_revision", 1, "reason", "Confirmed", "impact", "Branches offline", "commander", "admin"));
+            MajorIncidents.command(db, incident, Values.map("operation", "schedule", "revision", 2, "record_revision", 2, "title", "Status", "recipients", "admin", "due_minutes", 0, "repeat_minutes", 0));
+            db.update("DROP INDEX ix_os_brief_delivery_email");
+            db.update("ALTER TABLE os_brief_delivery DROP COLUMN email");
+            db.update("ALTER TABLE os_brief_delivery DROP COLUMN job_id");
+            db.update("ALTER TABLE os_briefing DROP COLUMN email");
+            db.update("DELETE FROM os_migration WHERE version=118");
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            assertEquals(Migrations.VERSION, db.count("SELECT MAX(version) FROM os_migration"));
+            PlatformFoundationTest.bind(db);
+            var plan = Values.objects(MajorIncidents.page(db, incident, Map.of()).get("briefings")).getFirst();
+            assertEquals(0, plan.get("email"));
+            MajorIncidents.command(db, incident, Values.map("operation", "send", "revision", 3, "record_revision", 3, "briefing_id", plan.get("id"), "message", "Recovered branches"));
+            var delivery = Values.objects(Values.objects(MajorIncidents.page(db, incident, Map.of()).get("briefing_history")).getFirst().get("delivery"));
+            assertEquals("", delivery.getFirst().get("email"));
+            assertEquals(0, db.count("SELECT COUNT(*) FROM os_brief_delivery WHERE email<>''"));
         }
     }
 

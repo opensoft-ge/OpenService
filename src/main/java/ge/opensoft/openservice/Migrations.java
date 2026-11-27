@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 117;
+    static final int VERSION = 118;
 
     private Migrations() {}
 
@@ -940,6 +940,13 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_incident_mail(mail_id VARCHAR(32) PRIMARY KEY,incident_id VARCHAR(32) NOT NULL,user_id VARCHAR(32) NOT NULL,kind VARCHAR(20) NOT NULL,state VARCHAR(20) NOT NULL,job_id VARCHAR(32) NOT NULL,thread_id VARCHAR(32) NOT NULL,created_at BIGINT NOT NULL)");
             db.update("CREATE INDEX IF NOT EXISTS ix_os_incident_mail_pending ON os_incident_mail(state,created_at,mail_id)");
             db.update("INSERT INTO os_migration(version,name) VALUES(117,?)", "employee incident email with verified inbound replies");
+        }
+        if (version < 118) {
+            addColumn(db, "os_briefing", "email", "INTEGER NOT NULL DEFAULT 0");
+            addColumn(db, "os_brief_delivery", "email", "VARCHAR(16) NOT NULL DEFAULT ''");
+            addColumn(db, "os_brief_delivery", "job_id", "VARCHAR(32) NOT NULL DEFAULT ''");
+            db.update("CREATE INDEX IF NOT EXISTS ix_os_brief_delivery_email ON os_brief_delivery(email)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(118,?)", "major incident briefing email with per-recipient resend");
         }
     }
 

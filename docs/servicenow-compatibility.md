@@ -1,5 +1,23 @@
 # ServiceNow compatibility ledger
 
+## Major incident briefing email, 27 November 2026
+
+**OS-ITSM-MIM-COM-03, partial** (blueprint major incident and notification sections; OS-PARITY-02/08). Brazil Compose communications documents email as a communication channel for incidents and major incidents, alongside SMS, Teams and DEX (retrieved 2026-11-22, behavior unchanged on 2026-11-27).
+
+OpenService now emails named staff recipients of a briefing schedule:
+- verified address only, with the inbox notice, rechecked before transport;
+- per-recipient states: pending, queued, processing, delivered, failed, cancelled, skipped or retained;
+- targeted resend that supersedes a failed job.
+
+Local differences:
+- No Cc/Bcc or attachments.
+- Recipients are named staff, not groups or lists (COM-02).
+- Per-recipient failure display and resend are a local recovery design: no official page describes them.
+
+SMS, Teams and DEX remain missing. [Walkthrough](major-incident-briefings.md#email-a-briefing)
+
+**OS-DISC-RECORDED-OUTAGE-AVAILABILITY** (merged refinement): the Brazil Service Status widget and Log outages pages (updated 2026-09-10, retrieved 2026-11-27) define the employee-facing status view and outage types. An employee status page remains missing. Subscriptions and outage notifications are unverified: the official pages returned 404, and only community evidence exists.
+
 ## Incident email replies, 27 November 2026
 
 **OS-ITSM-INC-MAIL-01, implemented** (blueprint incident and notification sections; OS-PARITY-02/03/08).
@@ -69,7 +87,7 @@ The Brazil review also covered granular delegation rules, administrator-created 
 
 **OS-ITSM-MIM-COM-01** advances OS-PARITY-02, core IT service management. The former workbench supported publication to staff who opened the incident. The new [briefing workflow](major-incident-briefings.md) adds recurring and one-time schedules, due reminders, command handoff, snooze and cancellation, audience-scoped delivery history, and automatic stop at restoration. This credits the internal named-staff journey. Major Incident Management remains partial.
 
-**OS-ITSM-MIM-COM-02** (reusable plans and dynamic recipient lists) and **OS-ITSM-MIM-COM-03** (external channels with delivery recovery) remain open. The current Brazil discovery also checked workspace release notes, contact responsibilities, and assisted message drafting. OS-ITSM-APR-03 records the subsequent approval delegation review. Incident closure policies remain a follow-up. [Communication plans](https://www.servicenow.com/docs/r/it-service-management/service-operations-workspace/configure-comm-plan-mim-sow.html) · [Contact definitions](https://www.servicenow.com/docs/r/servicenow-platform/task-communications-management/create-comm-contact-definition.html) · [Workspace release notes](https://www.servicenow.com/docs/r/store-release-notes/store-rn-itsm-service-ops-workspace-apps.html)
+**OS-ITSM-MIM-COM-02** (reusable plans and dynamic recipient lists) remains open. **OS-ITSM-MIM-COM-03** (external channels with delivery recovery) gained email on 27 November; SMS and messaging channels remain open. The current Brazil discovery also checked workspace release notes, contact responsibilities, and assisted message drafting. OS-ITSM-APR-03 records the subsequent approval delegation review. Incident closure policies remain a follow-up. [Communication plans](https://www.servicenow.com/docs/r/it-service-management/service-operations-workspace/configure-comm-plan-mim-sow.html) · [Contact definitions](https://www.servicenow.com/docs/r/servicenow-platform/task-communications-management/create-comm-contact-definition.html) · [Workspace release notes](https://www.servicenow.com/docs/r/store-release-notes/store-rn-itsm-service-ops-workspace-apps.html)
 
 ## Related standard incidents, 22 November 2026
 

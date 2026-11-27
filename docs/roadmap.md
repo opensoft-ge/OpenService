@@ -1,5 +1,34 @@
 # OpenService adoption roadmap and build order
 
+## Major incident briefing email, 27 November 2026
+
+**OS-ITSM-MIM-COM-03**, partial (primary workstream 6, secondary 10; OS-PARITY-02/08). This round covers the email part of the channel gap recorded on 22 November.
+- A commander can choose email for a briefing schedule.
+- Each edition reaches every named staff recipient's verified address as well as their inbox.
+- Eligibility is rechecked before transport.
+- The commander sees one email state per recipient and can resend a failed, cancelled or skipped email to that person alone. A superseded queue job cannot be revived.
+
+Still open under COM-03: SMS, Microsoft Teams and DEX delivery, Cc/Bcc and attachments. COM-02 (reusable plans, group and list recipients) is unchanged. [Commander walkthrough](major-incident-briefings.md#email-a-briefing)
+
+Selection: the last round (OS-ITSM-INC-MAIL-01) was also workstream 6. That makes two consecutive rounds, the default limit. The exception is justified because this round reuses that round's verified-address and outbox recheck engine to remove the recorded COM-03 dependency, so no extra engine was built. Revisit point: the next round must come from a different workstream.
+
+Alternatives considered:
+- Employee service status with outage subscriptions (merged into OS-DISC-RECORDED-OUTAGE-AVAILABILITY, WS13). It was deferred because Brazil documents the status display but not subscriptions.
+- Conditional approval coverage (OS-ITSM-APR-04, WS7).
+- Sampled multi-question surveys (OS-REQ-SURVEY-02, WS14).
+
+Assisted drafting of the briefing email (Now Assist MIM email recommendation) stays under OS-AI-003. This round adds no model action.
+
+Discovery checkpoint (2026-11-27):
+- Read with page bodies: the Brazil Service Status widget and Log outages pages.
+- 404: the service offering subscription, Service Portfolio overview and email notification pages.
+- Merged into OS-DISC-RECORDED-OUTAGE-AVAILABILITY:
+  - the employee status display: one service, three months of daily status, labelled No issues / Planned maintenance / Service degradation / Outage;
+  - outage types, where only Outage counts toward availability.
+- Subscription and outage-notification behavior remain unverified: community posts only.
+
+Next research: official Service Portal status subscription pages (try the Employee Center widget index), then SMS channel prerequisites for communication tasks.
+
 ## Incident email replies, 27 November 2026
 
 **OS-ITSM-INC-MAIL-01**, implemented (primary workstream 6, secondary 10; OS-PARITY-02/03/08). It removes the email dependency that OS-ITSM-INC-CALLER-02 and OS-ITSM-INC-CLOSE-02 shared.

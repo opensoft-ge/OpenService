@@ -9,11 +9,12 @@
     <label>Recipient usernames, separated by commas<input name="recipients" required maxlength="2000"></label>
     <label>First update due in minutes<input name="due_minutes" type="number" min="0" max="10080" value="0" required></label>
     <label>Repeat interval in minutes (0 for once)<input name="repeat_minutes" type="number" min="0" max="10080" value="0" required></label>
+    <label><input type="checkbox" name="email" value="true"> Also email each update to recipients with a verified address</label>
     <button class="button">Schedule briefing</button>
   </form>
   <article th:each="plan : ${page.briefings}">
     <h3 th:text="${plan.title}"></h3>
-    <p><span th:text="${plan.state}"></span> · <span th:text="${plan.repeat_minutes==0 ? 'Once' : 'Every '+plan.repeat_minutes+' minutes'}"></span></p>
+    <p><span th:text="${plan.state}"></span> · <span th:text="${plan.repeat_minutes==0 ? 'Once' : 'Every '+plan.repeat_minutes+' minutes'}"></span> · <span th:text="${plan.email==1 ? 'Inbox and email' : 'Inbox only'}"></span></p>
     <p th:if="${plan.state=='active'}"><strong th:text="${plan.due ? 'Due now' : 'Upcoming'}"></strong> · <time th:text="${plan.due_utc}"></time></p>
     <p>Recipients · <span th:each="person,loop : ${plan.recipients}" th:text="${person.name+(loop.last?'':', ')}"></span></p>
     <th:block th:if="${page.can_update and plan.state=='active'}">
@@ -40,7 +41,24 @@
   <article th:each="edition : ${page.briefing_history}">
     <h4 th:text="${edition.title}"></h4><p th:text="${edition.message}"></p>
     <p><span th:text="${edition.author}"></span> · <time th:text="${edition.sent_utc}"></time></p>
-    <ul th:if="${page.can_command}"><li th:each="delivery : ${edition.delivery}" th:text="${delivery.recipient+' · '+delivery.outcome}"></li></ul>
+    <ul th:if="${page.can_command}"><li th:each="delivery : ${edition.delivery}">
+      <span th:text="${delivery.recipient+' · '+delivery.outcome}"></span>
+      <th:block th:switch="${delivery.email}">
+        <span th:case="'pending'"> · Email waiting for the delivery worker</span>
+        <span th:case="'queued'"> · Email queued</span>
+        <span th:case="'processing'"> · Email sending</span>
+        <span th:case="'delivered'"> · Email accepted by the mail server</span>
+        <span th:case="'failed'"> · Email failed</span>
+        <span th:case="'cancelled'"> · Email cancelled before sending</span>
+        <span th:case="'skipped'"> · Email not sent: no verified address, notifications off or no incident access</span>
+        <span th:case="'retained'"> · Email record removed by delivery retention</span>
+      </th:block>
+      <form th:if="${page.can_update and page.major.status=='declared' and (delivery.email=='skipped' or delivery.email=='failed' or delivery.email=='cancelled')}" method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+        <th:block th:replace="~{major-fields :: tokens}"></th:block>
+        <input type="hidden" name="operation" value="resend"><input type="hidden" name="edition_id" th:value="${edition.id}"><input type="hidden" name="user_id" th:value="${delivery.user_id}">
+        <button class="button secondary" th:aria-label="${'Email again to '+delivery.recipient}">Email again</button>
+      </form>
+    </li></ul>
   </article>
 </section>
 </th:block>

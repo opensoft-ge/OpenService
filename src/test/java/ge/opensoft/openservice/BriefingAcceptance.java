@@ -78,7 +78,8 @@ final class BriefingAcceptance {
         }
         result=page(h,id);
         var edition=objects(result.get("briefing_history")).getFirst();
-        assertEquals(List.of(map("recipient","BriefDisabled","outcome","disabled"),map("recipient","BriefInactive","outcome","unavailable"),map("recipient",RECIPIENT,"outcome","delivered")),edition.get("delivery"));
+        assertEquals(List.of(map("recipient","BriefDisabled","outcome","disabled","email",""),map("recipient","BriefInactive","outcome","unavailable","email",""),map("recipient",RECIPIENT,"outcome","delivered","email","")),
+                objects(edition.get("delivery")).stream().map(d->map("recipient",d.get("recipient"),"outcome",d.get("outcome"),"email",d.get("email"))).toList());
         assertEquals(1,objects(result.get("briefing_history")).size());
         assertEquals("active",plan(result,"Desk briefing").get("state"));
         assertEquals(((Number)edition.get("sent_at")).longValue()+900000L,((Number)plan(result,"Desk briefing").get("due_at")).longValue());

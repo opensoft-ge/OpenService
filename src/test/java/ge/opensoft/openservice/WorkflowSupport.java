@@ -19,6 +19,7 @@ abstract class WorkflowSupport {
     @Test void callerInformationJourney() throws Exception { CallerInformationAcceptance.run(this); }
     @Test void incidentEmailJourney() throws Exception { IncidentMailAcceptance.run(this); }
     @Test void incidentEmailEligibility() throws Exception { IncidentMailAcceptance.eligibility(this); }
+    @Test void briefingEmail() throws Exception { BriefingMailAcceptance.run(this); }
     @Test void standardIncidentFamily() throws Exception { IncidentFamilyAcceptance.run(this); }
     @Test void employeeIncidentIntake() throws Exception { EmployeeIncidentAcceptance.run(this); }
     @Test void operationalGovernance() throws Exception { OperationalJourneys.governance(this); }

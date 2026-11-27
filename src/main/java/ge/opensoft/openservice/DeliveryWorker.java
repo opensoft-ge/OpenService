@@ -48,6 +48,7 @@ final class DeliveryWorker {
         Map<String, Object> job;
         try (var db = store.open()) {
             IncidentMail.queue(store, db, now);
+            MajorBriefings.queue(store, db, now);
             job = Outbox.claim(db, now);
             db.connection.commit();
         }
