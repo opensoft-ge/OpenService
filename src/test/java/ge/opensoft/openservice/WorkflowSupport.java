@@ -270,6 +270,8 @@ abstract class WorkflowSupport {
     @Test void serviceOutagesAuthority() throws Exception { ServiceOutagesAcceptance.authority(this); }
     @Test void serviceOutagesConcurrency() throws Exception { ServiceOutagesAcceptance.concurrency(this); }
     @Test void serviceOutagesCapacity() throws Exception { ServiceOutagesAcceptance.capacity(this); }
+    @Test void serviceStatusJourney() throws Exception { ServiceStatusAcceptance.run(this); }
+    @Test void serviceStatusCapacity() throws Exception { ServiceStatusAcceptance.capacity(this); }
     @Test void typedRelationshipsRun() throws Exception { TypedRelationshipsAcceptance.run(this); }
     @Test void typedRelationshipsConfiguration() throws Exception { TypedRelationshipsAcceptance.configuration(this); }
     @Test void typedRelationshipsBoundaries() throws Exception { TypedRelationshipsAcceptance.boundaries(this); }

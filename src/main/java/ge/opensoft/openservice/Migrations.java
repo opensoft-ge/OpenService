@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 118;
+    static final int VERSION = 119;
 
     private Migrations() {}
 
@@ -947,6 +947,12 @@ final class Migrations {
             addColumn(db, "os_brief_delivery", "job_id", "VARCHAR(32) NOT NULL DEFAULT ''");
             db.update("CREATE INDEX IF NOT EXISTS ix_os_brief_delivery_email ON os_brief_delivery(email)");
             db.update("INSERT INTO os_migration(version,name) VALUES(118,?)", "major incident briefing email with per-recipient resend");
+        }
+        if (version < 119) {
+            db.update("CREATE TABLE IF NOT EXISTS os_status_service(record_id VARCHAR(32) PRIMARY KEY REFERENCES os_record(sys_id) ON DELETE CASCADE,label VARCHAR(80) NOT NULL,details INTEGER NOT NULL,published INTEGER NOT NULL,revision INTEGER NOT NULL)");
+            db.update("CREATE TABLE IF NOT EXISTS os_status_subscription(record_id VARCHAR(32) NOT NULL REFERENCES os_status_service(record_id) ON DELETE CASCADE,user_id VARCHAR(32) NOT NULL REFERENCES os_user(user_id) ON DELETE CASCADE,created_at BIGINT NOT NULL,PRIMARY KEY(record_id,user_id))");
+            db.update("CREATE INDEX IF NOT EXISTS ix_os_status_subscription_user ON os_status_subscription(user_id)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(119,?)", "employee service status with followed services");
         }
     }
 

@@ -1,5 +1,24 @@
 # ServiceNow compatibility ledger
 
+## Employee service status, 28 November 2026
+
+**OS-ITSM-STATUS-01, implemented** (blueprint service portal and CMDB sections; OS-PARITY-04/05). The Brazil Service Portal service status widgets (retrieved 2026-11-28) show business services from `cmdb_ci_service`:
+- Current Status lists outages whose end is empty or later than now.
+- Planned Maintenance covers the next five days.
+- Service Status and Service History show three months of daily status, with a four-state legend.
+- Service Status Subscription lets users subscribe, with no documented options.
+
+OpenService implements these views for administrator-published configuration items, with optional outage summaries mirroring **Show outage details**.
+
+Local differences:
+- No separate business service class; publication selects items and names them.
+- Followers get inbox notices for start, end and withdrawal. Brazil does not document subscriber events or channels, so this is a local design.
+- No email or SMS updates (OS-ITSM-STATUS-03) and no offering inheritance (OS-ITSM-STATUS-02).
+
+[Walkthrough and contract](service-status.md)
+
+**OS-DISC-RECORDED-OUTAGE-AVAILABILITY** (refinement): the employee status page recorded as missing on 27 November is now delivered by OS-ITSM-STATUS-01. Monitoring reconciliation, service commitments and SLI/SLO policy remain open.
+
 ## Major incident briefing email, 27 November 2026
 
 **OS-ITSM-MIM-COM-03, partial** (blueprint major incident and notification sections; OS-PARITY-02/08). Brazil Compose communications documents email as a communication channel for incidents and major incidents, alongside SMS, Teams and DEX (retrieved 2026-11-22, behavior unchanged on 2026-11-27).

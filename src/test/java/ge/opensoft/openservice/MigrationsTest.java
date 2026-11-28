@@ -79,7 +79,7 @@ class MigrationsTest {
             db.update("ALTER TABLE os_brief_delivery DROP COLUMN email");
             db.update("ALTER TABLE os_brief_delivery DROP COLUMN job_id");
             db.update("ALTER TABLE os_briefing DROP COLUMN email");
-            db.update("DELETE FROM os_migration WHERE version=118");
+            db.update("DELETE FROM os_migration WHERE version>=118");
             db.connection.commit();
         }
         try (var db = new Store(env).open()) {
@@ -91,6 +91,32 @@ class MigrationsTest {
             var delivery = Values.objects(Values.objects(MajorIncidents.page(db, incident, Map.of()).get("briefing_history")).getFirst().get("delivery"));
             assertEquals("", delivery.getFirst().get("email"));
             assertEquals(0, db.count("SELECT COUNT(*) FROM os_brief_delivery WHERE email<>''"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
+    void serviceStatusUpgradeKeepsOutagesPrivateUntilPublished(boolean postgres) throws Exception {
+        var env = configuration(postgres);
+        String ci;
+        try (var db = new Store(env).open()) {
+            PlatformFoundationTest.bind(db);
+            ci = Service.create(db, "cmdb_ci", Values.map("short_description", "Upgraded payroll"), "admin").get("sys_id").toString();
+            var body = ServiceOutagesAcceptance.body("outage", ServiceStatusAcceptance.at(System.currentTimeMillis() - 60_000), "");
+            ServiceOutages.save(db, ci, body, System.currentTimeMillis());
+            db.update("DROP TABLE os_status_subscription");
+            db.update("DROP TABLE os_status_service");
+            db.update("DELETE FROM os_migration WHERE version>=119");
+            db.connection.commit();
+        }
+        try (var db = new Store(env).open()) {
+            assertEquals(Migrations.VERSION, db.count("SELECT MAX(version) FROM os_migration"));
+            PlatformFoundationTest.bind(db);
+            // Existing outage evidence stays staff-only until an administrator publishes the service.
+            assertEquals(List.of(), ServiceStatus.board(db, System.currentTimeMillis()).get("services"));
+            assertEquals("outage", ServiceOutages.page(db, ci, Map.of(), System.currentTimeMillis()).get("current_status"));
+            ServiceStatus.publish(db, ci, Values.map("revision", 0, "label", "Payroll", "details", false, "published", true));
+            assertEquals("outage", Values.objects(ServiceStatus.board(db, System.currentTimeMillis()).get("services")).getFirst().get("status"));
         }
     }
 
@@ -1227,6 +1253,7 @@ class MigrationsTest {
             db.update("DROP TABLE os_field_availability");db.update("DROP TABLE os_customer_contact");
             db.update("DROP TABLE os_record_follow");db.update("DROP TABLE os_collaboration_post");
             db.update("DROP TABLE os_bulk_receipt");
+            db.update("DROP TABLE os_status_subscription");
             db.update("DROP INDEX ix_os_user_identity");
             db.update("ALTER TABLE os_user DROP COLUMN user_id");
             db.update("DELETE FROM os_migration WHERE version>=2");

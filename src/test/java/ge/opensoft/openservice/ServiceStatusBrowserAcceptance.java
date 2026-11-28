@@ -1,0 +1,81 @@
+package ge.opensoft.openservice;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static ge.opensoft.openservice.Values.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.AriaRole;
+import java.nio.file.Path;
+
+/** An administrator publishes a service; an employee finds it, follows it by keyboard and sees an outage arrive. */
+final class ServiceStatusBrowserAcceptance {
+    private static void press(Page page, String name) {
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(name).setExact(true)).press("Enter");
+    }
+
+    static void run(BrowserTest h) throws Exception {
+        String suffix = id().substring(0, 8), employee = "StatusPerson" + suffix, label = "Payroll " + suffix, ci;
+        try (var db = h.store.open()) {
+            PlatformFoundationTest.bind(db);
+            Service.createAccount(db, map("name", employee, "role", "requester", "password", WorkflowSupport.PASSWORD));
+            ci = Service.create(db, "cmdb_ci", map("short_description", "Payroll platform"), "admin").get("sys_id").toString();
+            db.connection.commit();
+        }
+        try (var p = Playwright.create(); var browser = p.chromium().launch(); var adminContext = browser.newContext(); var employeeContext = browser.newContext()) {
+            var admin = adminContext.newPage();
+            h.login(admin, "admin");
+            admin.navigate(h.base() + "/record/cmdb_ci/" + ci + "/outages");
+            var panel = admin.locator("#status-page");
+            assertThat(panel).containsText("Not shown on the employee status page.");
+            admin.getByLabel("Service name shown to employees").fill(label);
+            admin.getByLabel("Employee status page").selectOption("true");
+            admin.getByLabel("Outage summaries").selectOption("true");
+            press(admin, "Save status page settings");
+            assertThat(panel).containsText("Shown to employees as " + label + ". Followers: 0.");
+
+            var page = employeeContext.newPage();
+            FulfilmentBrowserAcceptance.login(h, page, employee);
+            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Service status").setExact(true)).press("Enter");
+            assertThat(page.locator("#current")).containsText("No current issues.");
+            assertThat(page.locator("#services")).containsText(label + " No issues");
+            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(label).setExact(true)).press("Enter");
+            press(page, "Follow " + label);
+            assertThat(page.locator("main")).containsText("You are following this service.");
+
+            long begin = System.currentTimeMillis() - 60_000;
+            try (var db = h.store.open()) {
+                PlatformFoundationTest.bind(db);
+                var body = ServiceOutagesAcceptance.body("outage", ServiceStatusAcceptance.at(begin), "");
+                body.put("summary", "Payslips cannot be opened");
+                ServiceOutages.save(db, ci, body, System.currentTimeMillis());
+                db.connection.commit();
+            }
+            page.reload();
+            assertThat(page.locator("main")).containsText("Current status: Outage");
+            assertThat(page.locator(".status-days li").last()).hasAttribute("title", ServiceStatusAcceptance.at(begin).substring(0, 10) + ": Outage");
+            page.navigate(h.base() + "/account/notifications");
+            assertThat(page.locator("main")).containsText(label + ": Outage since " + ServiceStatusAcceptance.at(begin) + ".");
+            page.navigate(h.base() + "/reported-incidents");
+            assertThat(page.locator("main")).containsText("Current service issues");
+            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("View service status")).press("Enter");
+            assertThat(page.locator("#current")).containsText(label + " Outage since " + ServiceStatusAcceptance.at(begin));
+            assertThat(page.locator("#current")).containsText("Payslips cannot be opened");
+            assertFalse(page.content().contains("Verified actual impact"));
+            ReleaseBrowserAcceptance.accessible(page);
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/service-status-light.png")).setFullPage(true));
+
+            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(label).setExact(true)).first().press("Enter");
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Dark mode").setExact(true)).click();
+            page.setViewportSize(390, 844);
+            ReleaseBrowserAcceptance.accessible(page);
+            assertEquals(false, page.evaluate("document.documentElement.scrollWidth>window.innerWidth"));
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/service-status-dark.png")).setFullPage(true));
+            press(page, "Stop following " + label);
+            assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Follow " + label).setExact(true))).isVisible();
+
+            admin.reload();
+            assertThat(panel).containsText("Followers: 0.");
+        }
+    }
+}

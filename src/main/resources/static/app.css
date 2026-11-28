@@ -310,3 +310,11 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .event-flow-form fieldset{width:100%;min-width:0;margin:0;padding:18px;display:grid;gap:10px;border:1px solid var(--line);border-radius:10px}.event-flow-form legend{padding:0 6px;font-weight:600}.event-flow-form fieldset label{margin:0}.event-flow-form fieldset p{color:var(--muted)}
 
 .signed-integrations{overflow-wrap:anywhere}.signed-integrations .retention-panel,.signed-integrations .retention-panel>*{min-width:0}.signed-integrations form>*{min-width:0;max-width:100%}
+.status-list{list-style:none;padding:0;display:grid;gap:10px}.status-list p{margin:4px 0 0}
+.status-badge{display:inline-block;border:1px solid currentColor;border-radius:12px;padding:1px 9px;font-size:13px;font-weight:600}
+.status-badge.status-no_issues{color:var(--success);background:var(--success-bg)}.status-badge.status-planned{color:var(--info);background:var(--soft)}
+.status-badge.status-degradation{color:var(--warning);background:var(--warning-bg)}.status-badge.status-outage{color:var(--danger);background:var(--surface)}
+.status-days{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:3px}.status-day{width:9px;height:22px;border-radius:3px;background:var(--success)}
+.status-day.status-planned{background:var(--info)}.status-day.status-degradation{background:var(--warning)}.status-day.status-outage{background:var(--danger)}
+.status-legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.status-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

@@ -222,6 +222,7 @@ public class WebController {
                         && !path.matches("/(?:record/[^/]+/[0-9a-f]{32}/collaboration|api/openservice/collaboration/[^/]+/[0-9a-f]{32})")
                         && !path.matches("/(?:employee-service|api/openservice/employee-service)/(?:services|cases)/[0-9a-f]{32}")
                         && !path.matches("/(?:api/openservice/)?request-surveys/[0-9a-f]{32}")
+                        && !path.matches("/(?:api/openservice/)?service-status/[0-9a-f]{32}")
                         && !path.matches("/(?:knowledge|api/openservice/knowledge)/[0-9a-f]{32}/(?:feedback|assistant)")
                         && !path.matches("/(?:support|api/openservice/support)(?:/[0-9a-f]{32})?")
                         && !path.matches(
@@ -417,6 +418,30 @@ public class WebController {
         Matcher outages=Pattern.compile("/(?:record/cmdb_ci|api/openservice/configuration-items)/([0-9a-f]{32})/outages").matcher(path);
         if(outages.matches()){
             method(method,"GET","POST");c.uniqueQuery();boolean api=path.startsWith("/api/");String id=outages.group(1);Map<String,Object> result;if(method.equals("POST")){c.noQuery();var input=api?object(body(c)):new LinkedHashMap<String,Object>(c.arguments());if(!api){input.remove("csrf");for(String revision:List.of("record_revision","revision"))if(input.containsKey(revision))input.put(revision,Service.number(Objects.toString(input.get(revision),""),0,Integer.MAX_VALUE));}result=ServiceOutages.save(c.db,id,input,System.currentTimeMillis());if(!api)return redirect("/record/cmdb_ci/"+id+"/outages");}else result=ServiceOutages.page(c.db,id,c.arguments(),System.currentTimeMillis());return api?json(map("result",result),200):view(c,"service-outages",map("table","cmdb_ci","page",result,"outagePath","/record/cmdb_ci/"+id+"/outages"));
+        }
+        Matcher statusPage=Pattern.compile("/(?:record/cmdb_ci|api/openservice/configuration-items)/([0-9a-f]{32})/status-page").matcher(path);
+        if(statusPage.matches()){
+            method(method,"POST");c.noQuery();c.uniqueQuery();boolean api=path.startsWith("/api/");String id=statusPage.group(1);Map<String,Object> input;
+            if(api)input=object(body(c));
+            else{input=new LinkedHashMap<>(c.arguments());input.remove("csrf");input.put("revision",Service.number(Objects.toString(input.get("revision"),""),0,Integer.MAX_VALUE));for(String flag:List.of("details","published")){String value=Objects.toString(input.get(flag),"");TypedFields.require(Set.of("true","false").contains(value),"Choose whether to publish the service and its outage summaries");input.put(flag,Boolean.valueOf(value));}}
+            var settings=ServiceStatus.publish(c.db,id,input);
+            return api?json(map("result",settings),200):redirect("/record/cmdb_ci/"+id+"/outages");
+        }
+        if(Set.of("/service-status","/api/openservice/service-status").contains(path)){
+            method(method,"GET");c.noQuery();var board=ServiceStatus.board(c.db,System.currentTimeMillis());
+            return path.startsWith("/api/")?json(map("result",board),200):view(c,"service-status",map("table","service status","board",board));
+        }
+        Matcher serviceStatus=Pattern.compile("/(?:api/openservice/)?service-status/([0-9a-f]{32})").matcher(path);
+        if(serviceStatus.matches()){
+            method(method,"GET","POST");c.noQuery();c.uniqueQuery();boolean api=path.startsWith("/api/");String id=serviceStatus.group(1);Map<String,Object> result;
+            if(method.equals("POST")){
+                Object input;
+                if(api)input=body(c);
+                else{TypedFields.require(Set.of("true","false").contains(c.parameter("following","")),"Choose whether to follow this service");input=map("following",Boolean.parseBoolean(c.parameter("following","")));}
+                result=ServiceStatus.follow(c.db,id,input,System.currentTimeMillis());
+                if(!api)return redirect("/service-status/"+id);
+            }else result=ServiceStatus.service(c.db,id,System.currentTimeMillis());
+            return api?json(map("result",result),200):view(c,"service-status-detail",map("table","service status","status",result));
         }
         Matcher relationType=Pattern.compile("/(?:admin/relationship-types|api/openservice/relationship-types)(?:/(new|[0-9a-f]{32}))?").matcher(path);
         if(relationType.matches()){
@@ -1547,7 +1572,7 @@ public class WebController {
             }
             if(reportId==null) {
                 var rows=EmployeeIncidents.mine(c.db);
-                return api?json(map("result",rows),200):view(c,"report-incident",map("table","incident","reports",rows,"key",id(),"desk",StarterDesk.settings(c.db),"email",c.role().equals("requester")?IncidentMail.preference(c.db):null));
+                return api?json(map("result",rows),200):view(c,"report-incident",map("table","incident","reports",rows,"key",id(),"desk",StarterDesk.settings(c.db),"issues",ServiceStatus.board(c.db,System.currentTimeMillis()).get("current"),"email",c.role().equals("requester")?IncidentMail.preference(c.db):null));
             }
             var receipt=IncidentClosure.receipt(c.db,reportId);
             return api?json(map("result",receipt),200):view(c,"reported-incident",map("table","incident","report",receipt,"key",id()));

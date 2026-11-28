@@ -1,6 +1,7 @@
 <!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main>
 <a class="back-link" href="/requests">My requests</a>
 <section class="page-heading"><h1>Report a problem</h1></section>
+<section class="panel" th:if="${!issues.isEmpty()}"><h2>Current service issues</h2><p>The desk already knows about these. You can still report a problem if yours is different.</p><ul class="status-list"><li th:each="issue : ${issues}"><a th:href="@{/service-status/{id}(id=${issue.record_id})}" th:text="${issue.service}"></a> <span th:class="${'status-badge status-'+issue.kind}" th:text="${issue.kind_label}"></span> <span th:text="${'since '+issue.begin}"></span></li></ul><a href="/service-status">View service status</a></section>
 <section class="panel"><p th:if="${desk==null}">The desk is awaiting administrator setup.</p>
 <form method="post" class="record-form" th:if="${desk!=null}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="key" th:value="${key}">
 <label for="summary">What stopped working?</label><input id="summary" name="short_description" maxlength="200" required>

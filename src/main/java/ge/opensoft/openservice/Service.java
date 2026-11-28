@@ -371,6 +371,8 @@ public final class Service {
         db.update("DELETE FROM os_task_plan WHERE parent_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_catalog_workflow_order WHERE request_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_request_survey WHERE request_id=?",item.get("sys_id"));
+        db.update("DELETE FROM os_status_subscription WHERE record_id=?",item.get("sys_id"));
+        db.update("DELETE FROM os_status_service WHERE record_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_change_schedule WHERE change_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_change_window WHERE ci_id=?",item.get("sys_id"));
         db.update("DELETE FROM os_customer_resolution WHERE record_id=?",item.get("sys_id"));

@@ -1,5 +1,32 @@
 # OpenService adoption roadmap and build order
 
+## Employee service status, 28 November 2026
+
+**OS-ITSM-STATUS-01**, implemented (primary workstream 13, secondary 6; OS-PARITY-04/05). This round delivers the employee status view that OS-DISC-RECORDED-OUTAGE-AVAILABILITY recorded as missing.
+- An administrator publishes selected configuration items under an employee-facing name, with outage summaries optional.
+- Every signed-in account sees current issues, planned maintenance in the next five days and 90 days of daily status per service. Staff evidence never reaches employees.
+- An employee follows a service and receives an inbox notice when an outage starts, ends or is withdrawn. The report form lists current issues.
+- Unpublishing hides the page and earlier notice links. A duplicate staff submission sends nothing new. [Employee and administrator walkthrough](service-status.md)
+
+**OS-ITSM-STATUS-02** (new, missing/P2, WS13): business services with service offerings. In Brazil an outage on a business service adds its child offerings to the affected items. Acceptance: publishing a parent service lists its offerings, and an outage on the parent shows each offering as affected. Depends on a typed service and offering model (OS-PARITY-01).
+**OS-ITSM-STATUS-03** (new, missing/P2, WS6): email or messaging delivery of status updates. Acceptance: a follower with a verified address receives the start and end notices by email, rechecked before transport, through the existing outbox. Subscription notification events remain unverified in official documentation.
+**OS-AI-001** gains a status-aware gap: an employee asking the assistant whether a service is down should get an answer grounded in the published status, with the follow action offered. This round adds no model action.
+
+Selection: the previous two rounds were workstream 6. This round returns to workstream 13, which last advanced on 20 November, and completes an employee journey that previously required contacting the desk. Alternatives considered:
+- Conditional approval coverage (OS-ITSM-APR-04, WS7).
+- Sampled multi-question surveys (OS-REQ-SURVEY-02, WS14).
+- Native inbound message parsing (OS-DISC-INBOUND-MAIL-02, WS10).
+
+Discovery checkpoint (2026-11-28):
+- Read with page bodies: the Brazil service status widget index (updated 19 November), Business Service Status, Current Status, Planned Maintenance, Service History, the legend and Service Status Subscription.
+- 404: the widgets' short links, the Desktop Assistant outage view and the service offering subscription pages.
+- Merged: the employee status display into OS-ITSM-STATUS-01, which closes that part of OS-DISC-RECORDED-OUTAGE-AVAILABILITY. Monitoring reconciliation and SLO/SLI policy remain open there.
+- New: OS-ITSM-STATUS-02 and OS-ITSM-STATUS-03.
+- Unverified: subscriber notification events and channels (community evidence only).
+- Release: Brazil Patch 2 remains the latest family patch; no Patch 3 was found.
+
+Next research: the Brazil service offering and business service relationship pages for OS-ITSM-STATUS-02, then SMS channel prerequisites for communication tasks.
+
 ## Major incident briefing email, 27 November 2026
 
 **OS-ITSM-MIM-COM-03**, partial (primary workstream 6, secondary 10; OS-PARITY-02/08). This round covers the email part of the channel gap recorded on 22 November.

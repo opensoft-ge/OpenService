@@ -1,0 +1,10 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<section class="page-heading"><div><span class="eyebrow">SERVICE STATUS</span><h1>Service status</h1><p>Check whether a service is affected before you report a problem. Follow a service to get a notification when an outage starts, ends or is withdrawn.</p></div></section>
+<section class="panel retention-panel" id="current"><h2>Current status</h2><p th:if="${board.current.isEmpty()}">No current issues.</p>
+<ul class="status-list"><li th:each="issue : ${board.current}"><a th:href="@{/service-status/{id}(id=${issue.record_id})}" th:text="${issue.service}"></a> <span th:class="${'status-badge status-'+issue.kind}" th:text="${issue.kind_label}"></span> <span th:text="${'since '+issue.begin+(issue.end.isEmpty() ? '' : ' until '+issue.end)}"></span><p th:if="${!issue.message.isEmpty()}" th:text="${issue.message}"></p></li></ul></section>
+<section class="panel retention-panel" id="planned"><h2>Planned maintenance in the next five days</h2><p th:if="${board.planned.isEmpty()}">No planned maintenance in the next five days.</p>
+<ul class="status-list"><li th:each="item : ${board.planned}"><a th:href="@{/service-status/{id}(id=${item.record_id})}" th:text="${item.service}"></a> <span th:text="${'from '+item.begin+' until '+item.end}"></span><p th:if="${!item.message.isEmpty()}" th:text="${item.message}"></p></li></ul></section>
+<section class="panel retention-panel" id="services"><h2>Services</h2><p th:if="${board.services.isEmpty()}">No services are published yet.</p>
+<ul class="status-list"><li th:each="service : ${board.services}"><a th:href="@{/service-status/{id}(id=${service.record_id})}" th:text="${service.label}"></a> <span th:class="${'status-badge status-'+service.status}" th:text="${service.status_label}"></span><span th:if="${service.following}"> · Following</span></li></ul>
+<p th:text="${'Times are UTC. Checked '+board.now+'.'}"></p></section>
+</main></html>

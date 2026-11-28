@@ -28,6 +28,11 @@ final class NoticeTargets {
             WorkTasks.record(db,"incident",incident);
             return "/record/incident/"+incident+"/major#briefings";
         }
+        if(target.get("kind").equals("service_status")){
+            String service=target.get("target_id").toString();
+            ServiceStatus.published(db,service);
+            return "/service-status/"+service;
+        }
         if(target.get("kind").equals("work")){Service.requireAccountAdministrator(db,db.viewerId);if(db.count("SELECT COUNT(*) FROM os_work WHERE job_id=?",target.get("target_id"))==0)throw new Failure(404,"Background job no longer exists");return "/admin/jobs/"+target.get("target_id");}
         if(!target.get("kind").equals("clock"))throw new Failure(404,"Notification context not supported");var clock=db.one("SELECT table_name,record_id FROM os_sla WHERE sla_id=?",target.get("target_id"));if(clock==null)throw new Failure(404,"Service clock no longer exists");
         RecordClocks.page(db,clock.get("table_name").toString(),clock.get("record_id").toString());return "/record/"+clock.get("table_name")+"/"+clock.get("record_id")+"/clocks";

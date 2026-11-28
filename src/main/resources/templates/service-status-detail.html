@@ -1,0 +1,12 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}"><main class="platform-page">
+<a class="back-link" href="/service-status">All services</a>
+<section class="page-heading"><div><span class="eyebrow">SERVICE STATUS</span><h1 th:text="${status.label}"></h1><p>Current status: <span th:class="${'status-badge status-'+status.status}" th:text="${status.status_label}"></span></p></div></section>
+<section class="panel retention-panel"><h2>Updates</h2><p th:text="${status.following ? 'You are following this service. Outage starts, ends and withdrawals appear in Notifications.' : 'Follow this service to get a notification when an outage starts, ends or is withdrawn.'}"></p>
+<form method="post" th:action="@{/service-status/{id}(id=${status.record_id})}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="following" th:value="${!status.following}"><button class="button" th:text="${status.following ? 'Stop following '+status.label : 'Follow '+status.label}"></button></form></section>
+<section class="panel retention-panel"><h2>Last 90 days</h2><p>One mark per UTC day, showing the most severe status recorded that day.</p>
+<ol class="status-days"><li th:each="day : ${status.days}" th:class="${'status-day status-'+day.status}" th:title="${day.date+': '+day.label}"><span class="status-hidden" th:text="${day.date+': '+day.label}"></span></li></ol>
+<ul class="status-legend" aria-label="Status legend"><li><span class="status-badge status-no_issues">No issues</span></li><li><span class="status-badge status-planned">Planned maintenance</span></li><li><span class="status-badge status-degradation">Service degradation</span></li><li><span class="status-badge status-outage">Outage</span></li></ul></section>
+<section class="panel retention-panel"><h2>Recent and upcoming entries</h2><p th:if="${status.entries.isEmpty()}">No outages or maintenance in the last 90 days.</p>
+<ul class="status-list"><li th:each="entry : ${status.entries}"><strong th:text="${entry.kind_label}"></strong><span th:text="${' · '+entry.status+' · from '+entry.begin+(entry.end.isEmpty() ? '' : ' until '+entry.end)}"></span><p th:if="${!entry.message.isEmpty()}" th:text="${entry.message}"></p></li></ul>
+<p th:text="${'Times are UTC. Checked '+status.now+'.'}"></p></section>
+</main></html>
