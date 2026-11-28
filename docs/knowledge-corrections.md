@@ -15,9 +15,9 @@ A reader who finds outdated instructions can follow the correction from the arti
 
 Schema migration 113 creates correction tasks for existing unreviewed negative feedback. Previously reviewed feedback keeps its history. Only one editor can claim a given revision. If the reader edits the original feedback, the previous editor must reload before acting. Changing the vote to helpful withdraws its task. Reader receipts are scoped to the signed-in account and the currently accessible article. Employee receipts exclude private editorial notes.
 
-Administrators can list active work with `GET /api/openservice/knowledge-corrections?offset=0`. A page contains up to 50 tasks. POST to the same route with `feedback_id`, `revision` and an `operation` of `claim`, `release`, `decline` or `address`. Both closing actions require a reader-facing `response`. Addressing also requires the eligible published `version` listed by the queue.
+Administrators can list active work with `GET /api/openservice/knowledge-corrections?offset=0`. A page contains up to 50 tasks. POST to the same route with `feedback_id`, `revision` and an `operation` of `claim`, `release`, `ask`, `decline` or `address`. Asking requires a `question`. Both closing actions require a reader-facing `response`. Addressing also requires the eligible published `version` listed by the queue.
 
-Readers use `GET /api/openservice/knowledge/{id}?correction_offset=0` for the article and up to 20 of their receipts. POST `accept_correction` or `reopen_correction` to `/api/openservice/knowledge/{id}/feedback` with the feedback ID and correction revision. Reopening requires a `reason`. A stale action returns HTTP 409. Correction decisions record actor, task and version in the security event journal.
+Readers use `GET /api/openservice/knowledge/{id}?correction_offset=0` for the article and up to 20 of their receipts. POST `accept_correction`, `reopen_correction` or `reply` to `/api/openservice/knowledge/{id}/feedback` with the feedback ID and correction revision. Reopening requires a `reason`; replying requires an `answer`. A stale action returns HTTP 409. Correction decisions record actor, task and version in the security event journal.
 
 ## Clarification contract
 
@@ -29,7 +29,7 @@ Schema 116 adds the latest question and answer to each correction. Existing assi
 | Post `reply` with an `answer` to the article feedback route | The original reader with current access to the article | The task returns to `working` with its existing owner. The response includes the receipt page for that correction. |
 | Post `release` while waiting | A current editorial administrator | The task returns to the open queue. Its outstanding question is cancelled and the old reply form becomes stale. |
 
-Each action includes the feedback ID and correction revision. Questions and answers accept 1–2,000 characters, excluding blank-only text and NUL. Reusing an earlier revision returns HTTP 409. Asking leaves feedback review and article publication decisions with the editor. A reader who disables business notifications can still answer on the article. The inbox link checks receipt ownership and current publication visibility, locates the right page in the reader’s history and opens the correction. The inbox and security journal omit the question and answer text.
+Each action includes the feedback ID and correction revision. Questions and answers accept 1 to 2,000 characters, excluding blank-only text and NUL. Reusing an earlier revision returns HTTP 409. Asking leaves feedback review and article publication decisions with the editor. A reader who disables business notifications can still answer on the article. The inbox link checks receipt ownership and current publication visibility, locates the right page in the reader’s history and opens the correction. The inbox and security journal omit the question and answer text.
 
 ## Compatibility and next work
 

@@ -89,6 +89,8 @@ final class IncidentMail {
     }
 
     static void queue(Store store, Store.Db db, long now) throws Exception {
+        // The outbox lock serializes overlapping workers, so the second sees the mail already queued.
+        if (db.postgres) db.all("SELECT pg_advisory_xact_lock(18439,6)");
         for (var mail : db.all("SELECT * FROM os_incident_mail WHERE state='pending' ORDER BY created_at,mail_id LIMIT 25")) {
             var payload = content(db, mail);
             if (payload == null) {

@@ -47,8 +47,12 @@ final class DeliveryWorker {
     boolean runOne(long now) throws Exception {
         Map<String, Object> job;
         try (var db = store.open()) {
-            IncidentMail.queue(store, db, now);
-            MajorBriefings.queue(store, db, now);
+            try {
+                IncidentMail.queue(store, db, now);
+                MajorBriefings.queue(store, db, now);
+            } catch (Values.Failure full) {
+                // A full outbox leaves the remaining rows pending; jobs already queued must still be sent.
+            }
             job = Outbox.claim(db, now);
             db.connection.commit();
         }

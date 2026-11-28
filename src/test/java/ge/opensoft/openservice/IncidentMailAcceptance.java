@@ -26,6 +26,18 @@ final class IncidentMailAcceptance {
         new IncidentMailAcceptance(h).boundaries();
     }
 
+    static void fullQueue(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).queueFull();
+    }
+
+    static void concurrentQueue(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).overlap();
+    }
+
+    static void receiptLinks(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).links();
+    }
+
     private void setup() throws Exception {
         ids = InboundMailAcceptance.setup(h);
         assertEquals(302, h.protectedForm("/admin/starter-desk", map("operation", "install"), auth("admin")).statusCode());
@@ -286,5 +298,84 @@ final class IncidentMailAcceptance {
 
     private Map<String, Object> payload(String job) throws Exception {
         return Outbox.decrypt(h.store.secret, job(job).get("envelope").toString());
+    }
+
+    /** F1: a full outbox must not stop the worker from sending jobs that are already queued. */
+    private void queueFull() throws Exception {
+        setup();
+        enable(true);
+        String first = report();
+        ask(first);
+        try (var db = h.store.open()) {
+            IncidentMail.queue(h.store, db, System.currentTimeMillis());
+            db.connection.commit();
+        }
+        String ready;
+        try (var db = h.store.open()) {
+            ready = db.one("SELECT job_id FROM os_incident_mail WHERE incident_id=? AND state='queued'", first).get("job_id").toString();
+        }
+        String second = report();
+        ask(second);
+        assertEquals(1, count("SELECT COUNT(*) FROM os_incident_mail WHERE incident_id=? AND state='pending'", second));
+        BriefingMailAcceptance.fill(h, 1000);
+        var sent = new ArrayList<String>();
+        var worker = new DeliveryWorker(new Store(h.environment), (job, payload) -> sent.add(job));
+        assertTrue(assertDoesNotThrow(() -> worker.runOne(System.currentTimeMillis() + 100),
+                "A full outbox with a pending incident email must not stop ready jobs being sent"));
+        assertEquals(List.of(ready), sent);
+        assertEquals("delivered", job(ready).get("state"));
+        assertEquals(1, count("SELECT COUNT(*) FROM os_incident_mail WHERE incident_id=? AND state='pending'", second));
+    }
+
+    /** F3: overlapping queue transactions on PostgreSQL keep one thread, one job and a deliverable email. */
+    private void overlap() throws Exception {
+        // SQLite admits one writer and fails a stale snapshot's write, so two queue transactions cannot overlap there.
+        if (!h.store.postgres) return;
+        setup();
+        enable(true);
+        String id = report();
+        ask(id);
+        try (var first = h.store.open()) {
+            IncidentMail.queue(h.store, first, System.currentTimeMillis());
+            var second = java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try (var db = h.store.open()) {
+                    IncidentMail.queue(h.store, db, System.currentTimeMillis());
+                    db.connection.commit();
+                } catch (Exception failure) {
+                    throw new java.util.concurrent.CompletionException(failure);
+                }
+            });
+            BriefingMailAcceptance.blocked(h, second);
+            first.connection.commit();
+            second.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        String job;
+        Object stored;
+        try (var db = h.store.open()) {
+            var mail = db.one("SELECT job_id,thread_id FROM os_incident_mail WHERE incident_id=?", id);
+            job = mail.get("job_id").toString();
+            stored = mail.get("thread_id");
+        }
+        assertEquals(1, count("SELECT COUNT(*) FROM os_outbox WHERE kind='email.incident'"));
+        assertEquals(stored, payload(job).get("thread_id"), "The mail row and its queued job must name the same reply thread");
+        assertEquals(1, count("SELECT COUNT(*) FROM os_inbound_mail_thread WHERE sender_id=? AND record_id=?", ids[3], id));
+        String question = deliver();
+        assertNotNull(question, "The employee must receive the question email");
+        assertEquals(stored, thread(question));
+    }
+
+    /** F4: the mailbox's receipts link each record on its own table. */
+    private void links() throws Exception {
+        setup();
+        enable(true);
+        String id = report();
+        ask(id);
+        String thread = thread(deliver());
+        submit(mail("answer-1", thread, "Re: Information requested", "The west gateway"));
+        String request = object(submit(InboundMailAcceptance.message("request-1", "")).get("record")).get("sys_id").toString();
+        String page = html(h.get("/admin/inbound-mail/" + ids[0], auth("admin")));
+        assertTrue(page.contains("href=\"/record/incident/" + id + "\""), "Incident receipt must link /record/incident/" + id);
+        assertFalse(page.contains("/record/sc_request/" + id), "Incident receipt must not link /record/sc_request/" + id);
+        assertTrue(page.contains("href=\"/record/sc_request/" + request + "\""), "Request receipt must link /record/sc_request/" + request);
     }
 }

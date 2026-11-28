@@ -6,7 +6,7 @@ import static ge.opensoft.openservice.WorkflowSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 /** Major incident briefings emailed per recipient, with recheck before transport and targeted resend. */
 final class BriefingMailAcceptance {
@@ -19,7 +19,65 @@ final class BriefingMailAcceptance {
     }
 
     static void run(WorkflowSupport h) throws Exception {
-        new BriefingMailAcceptance(h).journey();
+        CustomerRepliesAcceptance.enable(h.environment, true);
+        try {
+            new BriefingMailAcceptance(h).journey();
+        } finally {
+            CustomerRepliesAcceptance.reset(h.environment);
+        }
+    }
+
+    /** Runs one case with email delivery configured, as a deployment that offers the email channel would be. */
+    private interface Case {
+        void run(BriefingMailAcceptance test) throws Exception;
+    }
+
+    private static void enabled(WorkflowSupport h, Case test) throws Exception {
+        CustomerRepliesAcceptance.enable(h.environment, true);
+        try {
+            test.run(new BriefingMailAcceptance(h));
+        } finally {
+            CustomerRepliesAcceptance.reset(h.environment);
+        }
+    }
+
+    static void fullQueue(WorkflowSupport h) throws Exception {
+        enabled(h, BriefingMailAcceptance::queueFull);
+    }
+
+    static void concurrentQueue(WorkflowSupport h) throws Exception {
+        enabled(h, BriefingMailAcceptance::overlap);
+    }
+
+    static void disabledDelivery(WorkflowSupport h) throws Exception {
+        CustomerRepliesAcceptance.reset(h.environment);
+        new BriefingMailAcceptance(h).disabled();
+    }
+
+    static void undeliveredResend(WorkflowSupport h) throws Exception {
+        enabled(h, BriefingMailAcceptance::undelivered);
+    }
+
+    /** Fills the outbox to its active-job cap with exhausted jobs an administrator has not yet retried. */
+    static void fill(WorkflowSupport h, int count) throws Exception {
+        try (var db = h.store.open()) {
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < count; i++)
+                db.update("INSERT INTO os_outbox(job_id,kind,reference_id,envelope,state,attempts,available_at,expires_at,created_at,lease,error) VALUES(?,'email.recovery',?,'','failed',5,?,?,?,'','DELIVERY_FAILED')",
+                        id(), id(), now, now + 86400000L, now);
+            db.connection.commit();
+        }
+    }
+
+    /** Waits until the other transaction is blocked behind this one's locks, or has finished without waiting. */
+    static void blocked(WorkflowSupport h, Future<?> other) throws Exception {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (!other.isDone() && System.currentTimeMillis() < deadline) {
+            try (var db = h.store.open()) {
+                if (db.count("SELECT COUNT(*) FROM pg_locks WHERE NOT granted") > 0) return;
+            }
+            Thread.sleep(20);
+        }
     }
 
     private void sql(String statement, Object... values) throws Exception {
@@ -229,5 +287,106 @@ final class BriefingMailAcceptance {
         try (var db = h.store.open()) {
             assertEquals(0, db.count("SELECT COUNT(*) FROM os_brief_delivery WHERE email='pending'"));
         }
+    }
+
+    private String schedule(String title, String audience) throws Exception {
+        var plan = BriefingAcceptance.schedule(title, audience, 0, 30);
+        plan.put("email", true);
+        return BriefingAcceptance.plan(send(h, id, "schedule", plan, COMMANDER), title).get("id").toString();
+    }
+
+    private void declared() throws Exception {
+        setup(h);
+        verify(VERIFIED, "other@desk.test");
+        id = incident(h);
+        propose(h, id);
+        accept(h, id);
+    }
+
+    /** F1: a full outbox must not stop the worker from sending jobs that are already queued. */
+    private void queueFull() throws Exception {
+        declared();
+        briefing = schedule("Executive update", VERIFIED);
+        send(h, id, "send", map("briefing_id", briefing, "message", "First update"), COMMANDER);
+        try (var db = h.store.open()) {
+            MajorBriefings.queue(h.store, db, System.currentTimeMillis());
+            db.connection.commit();
+        }
+        String ready = job(edition(0).get("id").toString(), VERIFIED);
+        send(h, id, "send", map("briefing_id", briefing, "message", "Second update"), COMMANDER);
+        assertEquals("pending", email(0).get(VERIFIED));
+        fill(h, 1000);
+        var sent = new ArrayList<String>();
+        var worker = new DeliveryWorker(new Store(h.environment), (job, payload) -> sent.add(job));
+        assertTrue(assertDoesNotThrow(() -> worker.runOne(System.currentTimeMillis() + 100),
+                "A full outbox with a pending briefing delivery must not stop ready jobs being sent"));
+        assertEquals(List.of(ready), sent);
+        assertEquals("delivered", email(1).get(VERIFIED));
+        assertEquals("pending", email(0).get(VERIFIED));
+    }
+
+    /** F2: overlapping queue transactions on PostgreSQL create one job and send one message. */
+    private void overlap() throws Exception {
+        // SQLite admits one writer and fails a stale snapshot's write, so two queue transactions cannot overlap there.
+        if (!h.store.postgres) return;
+        declared();
+        briefing = schedule("Executive update", VERIFIED);
+        send(h, id, "send", map("briefing_id", briefing, "message", "Checkout is failing over."), COMMANDER);
+        String edition = edition(0).get("id").toString();
+        try (var first = h.store.open()) {
+            MajorBriefings.queue(h.store, first, System.currentTimeMillis());
+            var second = CompletableFuture.runAsync(() -> {
+                try (var db = h.store.open()) {
+                    MajorBriefings.queue(h.store, db, System.currentTimeMillis());
+                    db.connection.commit();
+                } catch (Exception failure) {
+                    throw new CompletionException(failure);
+                }
+            });
+            blocked(h, second);
+            first.connection.commit();
+            second.get(10, TimeUnit.SECONDS);
+        }
+        try (var db = h.store.open()) {
+            assertEquals(1, db.count("SELECT COUNT(*) FROM os_outbox WHERE kind='email.briefing'"),
+                    "One pending delivery must yield exactly one email.briefing job");
+        }
+        var messages = deliver();
+        assertEquals(1, messages.size(), "The recipient must receive the briefing once");
+        assertEquals("delivered", email(0).get(VERIFIED));
+        assertFalse(job(edition, VERIFIED).isEmpty());
+    }
+
+    /** F5: like customer replies, the email channel is refused when delivery is not enabled. */
+    private void disabled() throws Exception {
+        declared();
+        var plan = BriefingAcceptance.schedule("Executive update", VERIFIED, 0, 30);
+        plan.put("email", true);
+        var response = h.json("POST", api(id), body(h, id, "schedule", plan), auth(COMMANDER));
+        assertEquals(409, response.statusCode(), html(response));
+        assertTrue(html(response).contains("Email delivery is not enabled"), html(response));
+        assertTrue(objects(get(h, api(id), COMMANDER).get("briefings")).isEmpty());
+        BriefingAcceptance.plan(send(h, id, "schedule", BriefingAcceptance.schedule("Inbox only", VERIFIED, 0, 0), COMMANDER), "Inbox only");
+    }
+
+    /** F6: resend only offers email for an edition that reached the recipient's inbox. */
+    private void undelivered() throws Exception {
+        declared();
+        h.account(QUIET, "agent");
+        verify(QUIET, "quiet@desk.test");
+        briefing = schedule("Executive update", VERIFIED + "," + QUIET);
+        sql("UPDATE os_user SET active=0 WHERE name=?", VERIFIED);
+        sql("UPDATE os_user SET notifications=0 WHERE name=?", QUIET);
+        send(h, id, "send", map("briefing_id", briefing, "message", "Not in either inbox."), COMMANDER);
+        String edition = edition(0).get("id").toString();
+        var outcomes = new TreeMap<String, Object>();
+        for (var row : objects(edition(0).get("delivery"))) outcomes.put(row.get("recipient").toString(), row.get("outcome"));
+        assertEquals(Map.of(QUIET, "disabled", VERIFIED, "unavailable"), outcomes);
+        assertEquals(Map.of(QUIET, "skipped", VERIFIED, "skipped"), email(0));
+        sql("UPDATE os_user SET active=1 WHERE name=?", VERIFIED);
+        sql("UPDATE os_user SET notifications=1 WHERE name=?", QUIET);
+        fail(h, id, "resend", resend(edition, VERIFIED), COMMANDER, 409);
+        fail(h, id, "resend", resend(edition, QUIET), COMMANDER, 409);
+        assertEquals(Map.of(QUIET, "skipped", VERIFIED, "skipped"), email(0));
     }
 }

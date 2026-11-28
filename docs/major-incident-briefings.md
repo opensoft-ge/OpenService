@@ -15,7 +15,7 @@ The commander and authorized administrators can review the full delivery list. O
 
 ## Email a briefing
 
-Configure outbound SMTP and `PUBLIC_BASE_URL` as described in the [self-hosting guide](self-hosting.md). An emailed schedule sends each edition to every recipient who also received the inbox notice. The email carries the briefing text, the incident number and title in the subject, and a link back to **Stakeholder briefings**. It goes only to a staff account that is active, has a verified address and has notifications on. Recipients never see each other's addresses or delivery status.
+Configure outbound SMTP (`DELIVERY_ENABLED=true`) and `PUBLIC_BASE_URL` as described in the [self-hosting guide](self-hosting.md). Without delivery enabled, a schedule that asks for email is refused with HTTP 409 "Email delivery is not enabled"; inbox-only schedules still work. An emailed schedule sends each edition to every recipient who also received the inbox notice. The email carries the briefing text, the incident number and title in the subject, and a link back to **Stakeholder briefings**. It goes only to a staff account that is active, has a verified address and has notifications on. Recipients never see each other's addresses or delivery status.
 
 The delivery worker queues the email and checks again immediately before transport. If the account was deactivated, its address changed, notifications were turned off or the person lost access to the incident, the email is cancelled. SMTP failures retry with backoff and a stable `Message-ID`. After five refusals the email is marked failed.
 
@@ -28,10 +28,10 @@ The commander sees one email state per recipient:
 | Accepted by the mail server | SMTP accepted it. Reading it is a separate action. |
 | Failed | Every retry was refused. |
 | Cancelled before sending | Eligibility changed before transport. |
-| Not sent | No verified address, notifications off or no incident access when it was queued. |
+| Not sent | Not delivered to the inbox, or no verified address, notifications off or no incident access when it was queued. |
 | Removed by delivery retention | The queue record was purged under the retention policy. |
 
-For a failed, cancelled or not-sent email, choose **Email again**. Only that recipient receives the edition again, after the same checks. A failed job that is still in the administrator's **Delivery queue** is marked `SUPERSEDED` so it cannot be retried into a duplicate. Email again works while the outage is declared, like sending.
+For a failed, cancelled or not-sent email whose inbox notice was delivered, choose **Email again**. An edition that never reached the recipient's inbox is not offered again. Only that recipient receives the edition again, after the same checks. A failed job that is still in the administrator's **Delivery queue** is marked `SUPERSEDED` so it cannot be retried into a duplicate. Email again works while the outage is declared, like sending.
 
 ## HTTP and operator checks
 
@@ -39,11 +39,11 @@ Use the existing `GET` and `POST /api/openservice/incidents/{id}/major` endpoint
 
 | Operation | Additional fields | Result |
 | --- | --- | --- |
-| `schedule` | `title`, `recipients` (comma- or newline-separated usernames), `due_minutes`, `repeat_minutes`, optional `email` (`true` or `false`, default `false`) | Creates an audience and schedule. Each interval is 0–10,080 minutes. |
+| `schedule` | `title`, `recipients` (comma- or newline-separated usernames), `due_minutes`, `repeat_minutes`, optional `email` (`true` or `false`, default `false`) | Creates an audience and schedule. Each interval is 0 to 10,080 minutes. `email: true` returns HTTP 409 unless email delivery is enabled. |
 | `send` | `briefing_id`, `message` | Records one edition and the delivery outcome for every recipient. |
 | `snooze` | `briefing_id`, `due_minutes` | Moves the next deadline by 1–10,080 minutes. |
 | `cancel` | `briefing_id` | Stops an active schedule and retains earlier editions. |
-| `resend` | `edition_id`, `user_id` | Emails one recipient again when that email was skipped, failed or cancelled. Otherwise HTTP 409; an edition from another incident returns 404. |
+| `resend` | `edition_id`, `user_id` | Emails one recipient again when that email was skipped, failed or cancelled and the inbox outcome is `delivered`. Otherwise HTTP 409; an edition from another incident returns 404. |
 
 Each `briefing_history[].delivery[]` entry for the commander includes `user_id`, `recipient`, `outcome` and `email`. `email` is empty for inbox-only schedules, otherwise one of `pending`, `queued`, `processing`, `delivered`, `failed`, `cancelled`, `skipped` or `retained`.
 

@@ -50,10 +50,10 @@
         <span th:case="'delivered'"> · Email accepted by the mail server</span>
         <span th:case="'failed'"> · Email failed</span>
         <span th:case="'cancelled'"> · Email cancelled before sending</span>
-        <span th:case="'skipped'"> · Email not sent: no verified address, notifications off or no incident access</span>
+        <span th:case="'skipped'"> · Email not sent: not delivered to the inbox, no verified address, notifications off or no incident access</span>
         <span th:case="'retained'"> · Email record removed by delivery retention</span>
       </th:block>
-      <form th:if="${page.can_update and page.major.status=='declared' and (delivery.email=='skipped' or delivery.email=='failed' or delivery.email=='cancelled')}" method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+      <form th:if="${page.can_update and page.major.status=='declared' and delivery.outcome=='delivered' and (delivery.email=='skipped' or delivery.email=='failed' or delivery.email=='cancelled')}" method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
         <th:block th:replace="~{major-fields :: tokens}"></th:block>
         <input type="hidden" name="operation" value="resend"><input type="hidden" name="edition_id" th:value="${edition.id}"><input type="hidden" name="user_id" th:value="${delivery.user_id}">
         <button class="button secondary" th:aria-label="${'Email again to '+delivery.recipient}">Email again</button>

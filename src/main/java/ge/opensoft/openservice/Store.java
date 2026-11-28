@@ -143,13 +143,14 @@ public class Store {
     }
 
     public Db open() throws SQLException {
-        var db=new Db(DriverManager.getConnection(url, properties), postgres);db.attachmentScanning=environment.getProperty("ATTACHMENT_SCANNING_ENABLED",Boolean.class,false);return db;
+        var db=new Db(DriverManager.getConnection(url, properties), postgres);db.attachmentScanning=environment.getProperty("ATTACHMENT_SCANNING_ENABLED",Boolean.class,false);db.emailDelivery=environment.getProperty("DELIVERY_ENABLED",Boolean.class,false);return db;
     }
 
     public static class Db implements AutoCloseable {
         public final Connection connection;
         final boolean postgres;
         boolean attachmentScanning;
+        boolean emailDelivery;
         String viewerId;
         String viewerRole;
         boolean customerIntake;

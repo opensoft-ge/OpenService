@@ -20,6 +20,13 @@ abstract class WorkflowSupport {
     @Test void incidentEmailJourney() throws Exception { IncidentMailAcceptance.run(this); }
     @Test void incidentEmailEligibility() throws Exception { IncidentMailAcceptance.eligibility(this); }
     @Test void briefingEmail() throws Exception { BriefingMailAcceptance.run(this); }
+    @Test void briefingEmailFullQueue() throws Exception { BriefingMailAcceptance.fullQueue(this); }
+    @Test void briefingEmailConcurrentQueue() throws Exception { BriefingMailAcceptance.concurrentQueue(this); }
+    @Test void briefingEmailDisabledDelivery() throws Exception { BriefingMailAcceptance.disabledDelivery(this); }
+    @Test void briefingEmailUndeliveredResend() throws Exception { BriefingMailAcceptance.undeliveredResend(this); }
+    @Test void incidentEmailFullQueue() throws Exception { IncidentMailAcceptance.fullQueue(this); }
+    @Test void incidentEmailConcurrentQueue() throws Exception { IncidentMailAcceptance.concurrentQueue(this); }
+    @Test void incidentEmailReceiptLinks() throws Exception { IncidentMailAcceptance.receiptLinks(this); }
     @Test void standardIncidentFamily() throws Exception { IncidentFamilyAcceptance.run(this); }
     @Test void employeeIncidentIntake() throws Exception { EmployeeIncidentAcceptance.run(this); }
     @Test void operationalGovernance() throws Exception { OperationalJourneys.governance(this); }
