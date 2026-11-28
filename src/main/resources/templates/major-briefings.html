@@ -9,7 +9,8 @@
     <label>Recipient usernames, separated by commas<input name="recipients" required maxlength="2000"></label>
     <label>First update due in minutes<input name="due_minutes" type="number" min="0" max="10080" value="0" required></label>
     <label>Repeat interval in minutes (0 for once)<input name="repeat_minutes" type="number" min="0" max="10080" value="0" required></label>
-    <label><input type="checkbox" name="email" value="true"> Also email each update to recipients with a verified address</label>
+    <label th:if="${page.can_email}"><input type="checkbox" name="email" value="true"> Also email each update to recipients with a verified address</label>
+    <p th:unless="${page.can_email}">Email is unavailable until delivery is enabled.</p>
     <button class="button">Schedule briefing</button>
   </form>
   <article th:each="plan : ${page.briefings}">
@@ -53,7 +54,7 @@
         <span th:case="'skipped'"> · Email not sent: not delivered to the inbox, no verified address, notifications off or no incident access</span>
         <span th:case="'retained'"> · Email record removed by delivery retention</span>
       </th:block>
-      <form th:if="${page.can_update and page.major.status=='declared' and delivery.outcome=='delivered' and (delivery.email=='skipped' or delivery.email=='failed' or delivery.email=='cancelled')}" method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
+      <form th:if="${page.can_email and page.can_update and page.major.status=='declared' and delivery.outcome=='delivered' and (delivery.email=='skipped' or delivery.email=='failed' or delivery.email=='cancelled')}" method="post" th:action="@{/record/incident/{id}/major(id=${page.incident.sys_id})}">
         <th:block th:replace="~{major-fields :: tokens}"></th:block>
         <input type="hidden" name="operation" value="resend"><input type="hidden" name="edition_id" th:value="${edition.id}"><input type="hidden" name="user_id" th:value="${delivery.user_id}">
         <button class="button secondary" th:aria-label="${'Email again to '+delivery.recipient}">Email again</button>

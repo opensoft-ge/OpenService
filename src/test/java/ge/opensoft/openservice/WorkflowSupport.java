@@ -24,6 +24,8 @@ abstract class WorkflowSupport {
     @Test void briefingEmailConcurrentQueue() throws Exception { BriefingMailAcceptance.concurrentQueue(this); }
     @Test void briefingEmailDisabledDelivery() throws Exception { BriefingMailAcceptance.disabledDelivery(this); }
     @Test void briefingEmailUndeliveredResend() throws Exception { BriefingMailAcceptance.undeliveredResend(this); }
+    @Test void briefingEmailDisabledResend() throws Exception { BriefingMailAcceptance.disabledResend(this); }
+    @Test void briefingEmailDisabledForm() throws Exception { BriefingMailAcceptance.disabledForm(this); }
     @Test void incidentEmailFullQueue() throws Exception { IncidentMailAcceptance.fullQueue(this); }
     @Test void incidentEmailConcurrentQueue() throws Exception { IncidentMailAcceptance.concurrentQueue(this); }
     @Test void incidentEmailReceiptLinks() throws Exception { IncidentMailAcceptance.receiptLinks(this); }

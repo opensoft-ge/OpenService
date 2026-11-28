@@ -129,6 +129,7 @@ final class MajorBriefings {
     }
 
     private static void resend(Store.Db db, String incident, Map<String,Object> body) throws SQLException {
+        if (!db.emailDelivery) throw new Failure(409,"Email delivery is not enabled");
         String edition = WorkJobs.text(body.get("edition_id"),32), user = WorkJobs.text(body.get("user_id"),32);
         var row = db.one("SELECT d.outcome,d.email,d.job_id,o.state FROM os_brief_delivery d JOIN os_brief_edition e ON e.id=d.edition JOIN os_briefing b ON b.id=e.briefing LEFT JOIN os_outbox o ON o.job_id=d.job_id WHERE d.edition=? AND d.user_id=? AND b.incident_id=?",edition,user,incident);
         if (row == null) throw new Failure(404,"Briefing delivery unavailable");

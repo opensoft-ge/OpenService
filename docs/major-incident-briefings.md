@@ -41,9 +41,9 @@ Use the existing `GET` and `POST /api/openservice/incidents/{id}/major` endpoint
 | --- | --- | --- |
 | `schedule` | `title`, `recipients` (comma- or newline-separated usernames), `due_minutes`, `repeat_minutes`, optional `email` (`true` or `false`, default `false`) | Creates an audience and schedule. Each interval is 0 to 10,080 minutes. `email: true` returns HTTP 409 unless email delivery is enabled. |
 | `send` | `briefing_id`, `message` | Records one edition and the delivery outcome for every recipient. |
-| `snooze` | `briefing_id`, `due_minutes` | Moves the next deadline by 1–10,080 minutes. |
+| `snooze` | `briefing_id`, `due_minutes` | Moves the next deadline by 1 to 10,080 minutes. |
 | `cancel` | `briefing_id` | Stops an active schedule and retains earlier editions. |
-| `resend` | `edition_id`, `user_id` | Emails one recipient again when that email was skipped, failed or cancelled and the inbox outcome is `delivered`. Otherwise HTTP 409; an edition from another incident returns 404. |
+| `resend` | `edition_id`, `user_id` | Emails one recipient again when that email was skipped, failed or cancelled and the inbox outcome is `delivered`. Otherwise, or when email delivery is not enabled, HTTP 409; an edition from another incident returns 404. |
 
 Each `briefing_history[].delivery[]` entry for the commander includes `user_id`, `recipient`, `outcome` and `email`. `email` is empty for inbox-only schedules, otherwise one of `pending`, `queued`, `processing`, `delivered`, `failed`, `cancelled`, `skipped` or `retained`.
 
@@ -82,6 +82,10 @@ The clean feature suite passed 2,109 distinct Java tests, including 166 Chromium
 - After five rejections a message is failed. A resend supersedes that job and it cannot be retried.
 - A message is cancelled when the incident becomes private, the address changes, the account is deactivated or the payload is tampered with.
 - A job removed by delivery retention is shown as retained, and resend stops once the incident is restored.
+- A full outbox still sends jobs that are already queued.
+- Overlapping delivery workers on PostgreSQL create one job and send one message.
+- With delivery disabled, an emailed schedule is refused and the workbench hides the email option.
+- Resend is refused for an edition the recipient's inbox never received, and when delivery is disabled, where the workbench hides "Email again".
 
 Chromium drives the commander's flow by keyboard: schedule with email, send, see the failure, then "Email again". The accessibility scan passes in light desktop and dark mobile layouts. `MigrationsTest#briefingUpgradeKeepsEarlierSchedulesInboxOnly` upgrades schema 117 to 118 on both databases and checks that earlier plans stay inbox-only.
 
@@ -94,7 +98,7 @@ The self-hosted Docker walkthrough used a fresh image on PostgreSQL with an SMTP
 - The sink held exactly two messages, and the outbox showed delivered, superseded and delivered jobs.
 
 ```sh
-./mvnw -B '-Dtest=WorkflowTest#briefingEmail,PostgresWorkflowTest#briefingEmail,BrowserTest#briefingEmailResend,MigrationsTest#briefingUpgradeKeepsEarlierSchedulesInboxOnly' test
+./mvnw -B '-Dtest=WorkflowTest#briefingEmail*,PostgresWorkflowTest#briefingEmail*,BrowserTest#briefingEmailResend,MigrationsTest#briefingUpgradeKeepsEarlierSchedulesInboxOnly' test
 ```
 
 The clean suite passed all 2,163 Java tests with none skipped. That included 176 Chromium tests and 180 migration cases. All 35 Python tests and the browser JavaScript coverage checks passed. The repository JaCoCo report covered 24,956/24,956 lines, 19,063/19,063 branches and 1,883/1,883 methods. For the six changed Java files the totals were 905/905 lines, 589/589 branches and 40/40 methods.

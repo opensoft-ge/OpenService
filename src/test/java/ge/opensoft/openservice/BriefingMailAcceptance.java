@@ -58,6 +58,14 @@ final class BriefingMailAcceptance {
         enabled(h, BriefingMailAcceptance::undelivered);
     }
 
+    static void disabledResend(WorkflowSupport h) throws Exception {
+        enabled(h, BriefingMailAcceptance::resendDisabled);
+    }
+
+    static void disabledForm(WorkflowSupport h) throws Exception {
+        enabled(h, BriefingMailAcceptance::formDisabled);
+    }
+
     /** Fills the outbox to its active-job cap with exhausted jobs an administrator has not yet retried. */
     static void fill(WorkflowSupport h, int count) throws Exception {
         try (var db = h.store.open()) {
@@ -388,5 +396,50 @@ final class BriefingMailAcceptance {
         fail(h, id, "resend", resend(edition, VERIFIED), COMMANDER, 409);
         fail(h, id, "resend", resend(edition, QUIET), COMMANDER, 409);
         assertEquals(Map.of(QUIET, "skipped", VERIFIED, "skipped"), email(0));
+    }
+
+    /** The commander's HTML workbench briefing panel. */
+    private String panel() throws Exception {
+        var response = h.get("/record/incident/" + id + "/major", auth(COMMANDER));
+        assertEquals(200, response.statusCode(), html(response));
+        String page = html(response);
+        int start = page.indexOf("id=\"briefings\"");
+        assertTrue(start >= 0, page);
+        return page.substring(start, page.indexOf("</section>", start));
+    }
+
+    /** F11: with delivery disabled the worker never runs, so resend is refused and not offered. */
+    private void resendDisabled() throws Exception {
+        declared();
+        briefing = schedule("Executive update", VERIFIED);
+        send(h, id, "send", map("briefing_id", briefing, "message", "Checkout is failing over."), COMMANDER);
+        String edition = edition(0).get("id").toString();
+        try (var sink = new MailSink()) {
+            sink.reject.set(1000);
+            for (int attempt = 1; attempt <= 6; attempt++) deliver(sink, System.currentTimeMillis() + attempt * 400_000L);
+        }
+        assertEquals(Map.of(VERIFIED, "failed"), email(0));
+        String failed = job(edition, VERIFIED);
+        assertTrue(panel().contains("value=\"resend\""), "With delivery enabled the failed email can be sent again");
+        CustomerRepliesAcceptance.reset(h.environment);
+        var response = h.json("POST", api(id), body(h, id, "resend", resend(edition, VERIFIED)), auth(COMMANDER));
+        assertEquals(409, response.statusCode(), html(response));
+        assertTrue(html(response).contains("Email delivery is not enabled"), html(response));
+        assertEquals(Map.of(VERIFIED, "failed"), email(0));
+        assertEquals(failed, job(edition, VERIFIED));
+        try (var db = h.store.open()) {
+            assertEquals(0, db.count("SELECT COUNT(*) FROM os_outbox WHERE error='SUPERSEDED'"));
+        }
+        assertFalse(panel().contains("value=\"resend\""), "With delivery disabled the workbench must not offer Email again");
+    }
+
+    /** F12: the schedule form offers the email channel only when delivery is enabled. */
+    private void formDisabled() throws Exception {
+        declared();
+        assertTrue(panel().contains("name=\"email\""), "With delivery enabled the email checkbox renders");
+        CustomerRepliesAcceptance.reset(h.environment);
+        String panel = panel();
+        assertFalse(panel.contains("name=\"email\""), "With delivery disabled the schedule form must not offer email");
+        assertTrue(panel.contains("enabled"), "With delivery disabled the form must note that email needs delivery enabled: " + panel);
     }
 }

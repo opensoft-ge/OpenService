@@ -39,7 +39,7 @@ npm ci --prefix tools/browser-coverage --ignore-scripts --no-audit --no-fund
 ./mvnw -B '-Dtest=WorkflowTest#incidentEmail*,PostgresWorkflowTest#incidentEmail*,BrowserTest#incidentEmailPreference,MigrationsTest#incidentEmailUpgradeStartsOptedOut' test
 ```
 
-The HTTP journeys cover both databases. They exercise the question email, the emailed answer and redelivery, reopening, the closed-incident follow-up, opt-out, a domain without a mailbox, and five eligibility changes between queueing and transport. A forged thread is also covered. The Chromium journey toggles the preference by keyboard in both themes on desktop and mobile.
+The HTTP journeys cover both databases. They exercise the question email, the emailed answer and redelivery, reopening, the closed-incident follow-up, opt-out, a domain without a mailbox, and five eligibility changes between queueing and transport. A forged thread is also covered, as are a full outbox that still sends queued jobs, overlapping queue transactions on PostgreSQL that keep one thread and one job, and inbound mail receipts that link each record on its own table. The Chromium journey toggles the preference by keyboard in both themes on desktop and mobile.
 
 ## Docker verification on 27 November 2026
 
