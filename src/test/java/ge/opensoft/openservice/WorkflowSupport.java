@@ -444,6 +444,7 @@ abstract class WorkflowSupport {
  @Test void notificationBatchesAcknowledgeOnlyReviewedPersonalIds() throws Exception { NotificationBatchAcceptance.run(this); }
  @Test void configuredTableReadsApplyAcrossAllDataSurfaces() throws Exception { TableReadAcceptance.run(this); }
  @Test void requestSatisfactionSurvey() throws Exception { new RequestSurveyAcceptance(this).run(); }
+ @Test void requestSatisfactionSurveyDeletion() throws Exception { new RequestSurveyAcceptance(this).deletion(); }
  @Test void delegatedCatalogOffering() throws Exception { CatalogueAuthorAcceptance.run(this); }
  @Test void knowledgeCorrectionJourney() throws Exception { KnowledgeCorrectionAcceptance.run(this); }
  @Test void knowledgeFeedbackBindsPublicVersionsAndPrivateEditorialReviews() throws Exception { KnowledgeFeedbackAcceptance.run(this); }

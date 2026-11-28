@@ -14,7 +14,7 @@ A desk administrator can ask employees about the service they received. Each inv
 
 Fresh and upgraded desks start with surveys off. Enabling a survey applies prospectively to eligible transitions. Only requests with a recorded intake owner receive an invitation. Disabling a survey stops new invitations. Existing invitations still accept a decision under their original edition. Changing the wording creates a new edition. Concurrent configuration changes use the edition shown when the form was opened.
 
-When a permitted workflow reopens a completed request, the outstanding invitation is withdrawn. Completing the request again may issue a fresh invitation under the current policy. An earlier answer or decline is final for that request. Repeating the same decision returns the saved receipt. A different decision returns a conflict. Request deletion removes its surveys through the database relationship.
+When a permitted workflow reopens a completed request, the outstanding invitation is withdrawn. Completing the request again may issue a fresh invitation under the current policy. An earlier answer or decline is final for that request. Repeating the same decision returns the saved receipt. A different decision returns a conflict. Request deletion removes its surveys.
 
 The inbox, count, receipt link and submission check the recipient, current record visibility, table access and permission to see request state. The administrative report requires an active administrator with access to the request table. Operational audit events record the decision and identifiers. The rating and free-text comment live in the survey record.
 

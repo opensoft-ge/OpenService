@@ -107,6 +107,30 @@ final class RequestSurveyAcceptance {
     }
   }
 
+  void deletion() throws Exception {
+    h.account(OWNER, "requester");
+    post(REPORT, map("edition", 0, "enabled", true, "question", QUESTION), STAFF, 200);
+    String request = complete(OWNER);
+    post(
+        BOX + "/" + invitation(request, OWNER),
+        map("operation", "answer", "rating", 4, "comments", "Removed later"),
+        OWNER,
+        200);
+    assertEquals(1, get(REPORT + "?edition=1", STAFF).get("eligible"));
+    var removed = h.json("DELETE", "/api/now/table/sc_request/" + request, map(), auth(STAFF));
+    assertEquals(204, removed.statusCode(), html(removed));
+    try (var db = h.store.open()) {
+      assertEquals(
+          0, db.count("SELECT COUNT(*) FROM os_request_survey WHERE request_id=?", request));
+    }
+    var report = get(REPORT + "?edition=1", STAFF);
+    assertEquals(0, object(report.get("counts")).get("answered"));
+    assertEquals(0, report.get("eligible"));
+    assertNull(report.get("mean"));
+    assertEquals(map("1", 0, "2", 0, "3", 0, "4", 0, "5", 0), report.get("ratings"));
+    assertTrue(objects(object(report.get("feedback")).get("rows")).isEmpty());
+  }
+
   void run() throws Exception {
     h.account(OWNER, "requester");
     h.account(PEER, "requester");
