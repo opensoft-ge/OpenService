@@ -71,4 +71,4 @@ Automated evidence: `ServiceStatusAcceptance` (journey, the 250-service limit, t
 ./mvnw -B '-Dtest=WorkflowTest#serviceStatus*,PostgresWorkflowTest#serviceStatus*,BrowserTest#serviceStatus*,MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished' test
 ```
 
-`sh scripts/verify.sh` passed: 2190 tests with 0 failures, errors or skips; repository JaCoCo line 25089/25089, branch 19174/19174, method 1895/1895. Touched files: `ServiceStatus` 93/93 lines, 71/71 branches, 12/12 methods; `ServiceOutages` 11/11, 106/106, 9/9; `Migrations` 552/552, 268/268, 3/3; `Service` 590/590, 308/308, 39/39; `NoticeTargets` 26/26, 22/22, 3/3; `WebController` 3143/3143, 3051/3051, 46/46.
+`sh scripts/verify.sh` passed: 2201 tests with 0 failures, errors or skips; repository JaCoCo line 25091/25091, branch 19174/19174, method 1895/1895. Touched files: `ServiceStatus` 95/95 lines, 71/71 branches, 12/12 methods; `ServiceOutages` 11/11, 106/106, 9/9; `Migrations` 552/552, 268/268, 3/3; `Service` 590/590, 308/308, 39/39; `NoticeTargets` 26/26, 22/22, 3/3; `WebController` 3143/3143, 3051/3051, 46/46.
