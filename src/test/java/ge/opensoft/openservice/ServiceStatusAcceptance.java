@@ -233,6 +233,29 @@ final class ServiceStatusAcceptance {
         assertTrue(panel.contains("scheduled maintenance") && panel.contains("service page"), panel);
     }
 
+    /** An ongoing outage stays on the service page however much planned maintenance is scheduled after it. */
+    static void ongoingBeyondScheduledLimit(WorkflowSupport h) throws Exception {
+        h.account(EMPLOYEE, "requester");
+        String ci = ServiceOutagesAcceptance.ci(h);
+        long now = System.currentTimeMillis();
+        publish(h, ci, 0, "Scheduled", false, true);
+        try {
+            try (var db = h.store.open()) {
+                for (int n = 1; n <= 100; n++)
+                    db.update("INSERT INTO os_ci_outage(outage_id,record_id,request_id,fingerprint,kind,summary,begin_ms,end_ms,cancelled,revision) VALUES(?,?,?,?,'planned',?,?,?,0,1)",
+                            id(), ci, id(), id(), "Maintenance " + n, now + n * ServiceStatus.DAY, now + n * ServiceStatus.DAY + 3_600_000);
+                db.connection.commit();
+            }
+            ServiceOutagesAcceptance.create(h, ci, "outage", at(now - 600_000), "");
+            var service = result(h.get(BOARD + "/" + ci, auth(EMPLOYEE)));
+            assertEquals("outage", service.get("status"));
+            assertTrue(objects(service.get("entries")).stream().anyMatch(e -> e.get("kind").equals("outage") && e.get("status").equals("ongoing")),
+                    "ongoing outage missing from " + objects(service.get("entries")).size() + " entries");
+        } finally {
+            publish(h, ci, 1, "Scheduled", false, false);
+        }
+    }
+
     /** At most 250 services appear, and removing a published service removes its status and followers. */
     static void capacity(WorkflowSupport h) throws Exception {
         h.account(EMPLOYEE, "requester");

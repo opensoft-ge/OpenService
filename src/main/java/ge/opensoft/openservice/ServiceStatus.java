@@ -81,7 +81,10 @@ final class ServiceStatus {
             days.add(map("date", Instant.ofEpochMilli(day).toString().substring(0, 10), "status", status, "label", LABELS.get(status)));
         }
         var entries = new ArrayList<Map<String, Object>>();
-        for (var row : db.all("SELECT * FROM os_ci_outage WHERE record_id=? AND cancelled=0 AND (end_ms=0 OR end_ms>?) ORDER BY begin_ms DESC,outage_id LIMIT 100", id, start))
+        // Separate limits so many future maintenance entries cannot push out ongoing and recent ones.
+        String visible = "SELECT * FROM os_ci_outage WHERE record_id=? AND cancelled=0 AND (end_ms=0 OR end_ms>?) AND begin_ms";
+        for (var row : db.all("SELECT * FROM (" + visible + "<=? ORDER BY begin_ms DESC,outage_id LIMIT 100) begun UNION ALL SELECT * FROM ("
+                + visible + ">? ORDER BY begin_ms,outage_id LIMIT 100) upcoming ORDER BY begin_ms DESC,outage_id", id, start, now, id, start, now))
             entries.add(entry(service, row, now));
         String status = worst(rows, now, now + 1);
         return map("record_id", id, "label", service.get("label"), "status", status, "status_label", LABELS.get(status),
