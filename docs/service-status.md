@@ -18,7 +18,7 @@ Every signed-in account, including requesters and readers, can open **Service st
 - **Planned maintenance in the next five days** lists maintenance that has not started yet.
 - **Services** lists each published service with its worst current status and whether you follow it.
 
-The service page shows one mark per UTC day for the last 90 days, each showing the most severe status that day: No issues (a short bar), Planned maintenance (a dashed outline), Service degradation (a striped bar) or Outage (a full solid bar). The legend repeats these shapes. Days with an entry are in the Tab order and show their date and status when focused. Below the marks are up to 100 entries that have begun (ongoing or within the 90 days) and the next 100 scheduled maintenance entries, not only the next five days. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
+The service page shows one mark per UTC day for the last 90 days, each showing the most severe status that day: No issues (a short bar), Planned maintenance (a dashed outline), Service degradation (a striped bar) or Outage (a full solid bar). The legend repeats these shapes. Days with an entry are in the Tab order and show their date and status when focused. Below the marks are every ongoing entry, the 100 latest-starting entries that ended within the 90 days and the next 100 scheduled maintenance entries, not only the next five days. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
 
 ## Follow a service
 
@@ -37,7 +37,7 @@ Notices follow the account's notification preference and are not sent to deactiv
 | Method and path | Who | Behaviour |
 |---|---|---|
 | `GET /api/openservice/service-status` | Any signed-in account | `current`, `planned` and `services` (`record_id`, `label`, `status`, `status_label`, `following`), plus `now`. |
-| `GET /api/openservice/service-status/{id}` | Any signed-in account | `record_id`, `label`, `status`, `status_label`, `days` (90 entries of `date`, `status`, `label`), `entries` newest first (up to 100 that have begun within the 90 days and the next 100 that have not), `following` and `now`. 404 when the service is not published. |
+| `GET /api/openservice/service-status/{id}` | Any signed-in account | `record_id`, `label`, `status`, `status_label`, `days` (90 entries of `date`, `status`, `label`), `entries` newest first (every ongoing entry, up to 100 that ended within the 90 days and the next 100 that have not begun), `following` and `now`. 404 when the service is not published. |
 | `POST /api/openservice/service-status/{id}` | Any signed-in account | Body exactly `{"following": true\|false}`; returns the service page. 400 for any other body, 404 when not published. |
 | `POST /api/openservice/configuration-items/{id}/status-page` | Administrator | Body exactly `revision`, `label` (1 to 80 characters), `details` and `published` (booleans). Returns the settings with `followers`. 403 for others, 404 for an unknown item, 409 for a stale revision, 400 beyond 250 published services. |
 
@@ -65,7 +65,7 @@ Self-hosted Docker walkthrough (PostgreSQL, schema 119) with an administrator, a
 - Recording the end sent `Payroll: Outage ended at 2026-11-28T12:00:31.283Z.`; the status returned to No issues while today's mark stayed Outage and the entry showed ended.
 - After unpublishing, the service page and the earlier notification link returned 404 and the board listed 0 services; the follower row was kept.
 
-Automated evidence: `ServiceStatusAcceptance` (journey and the 250-service limit) runs on SQLite and PostgreSQL, `ServiceStatusBrowserAcceptance` covers the keyboard follow journey with axe in light, dark and mobile layouts (`BrowserTest#serviceStatusFollowJourney`) and day marks that differ by shape, not only colour, with days that have entries reachable by keyboard (`BrowserTest#serviceStatusDayMarksWithoutColour`), and `MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished` checks the upgrade. Focused run:
+Automated evidence: `ServiceStatusAcceptance` (journey, the 250-service limit, the admin panel disclosure in `serviceStatusDisclosure`, ongoing entries beyond 100 scheduled maintenance entries in `serviceStatusOngoingBeyondScheduledLimit`, ongoing entries beyond 100 newer entries in `serviceStatusOngoingBeyondRecentLimit` and the next 100 scheduled entries in `serviceStatusNextScheduledLimit`) runs on SQLite and PostgreSQL, `ServiceStatusBrowserAcceptance` covers the keyboard follow journey with axe in light, dark and mobile layouts (`BrowserTest#serviceStatusFollowJourney`) and day marks that differ by shape, not only colour, with days that have entries reachable by keyboard (`BrowserTest#serviceStatusDayMarksWithoutColour`), and `MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished` checks the upgrade. Focused run:
 
 ```
 ./mvnw -B '-Dtest=WorkflowTest#serviceStatus*,PostgresWorkflowTest#serviceStatus*,BrowserTest#serviceStatus*,MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished' test

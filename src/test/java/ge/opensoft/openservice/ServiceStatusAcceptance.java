@@ -256,6 +256,58 @@ final class ServiceStatusAcceptance {
         }
     }
 
+    private static void insert(Store.Db db, String ci, String kind, long begin, long end) throws Exception {
+        db.update("INSERT INTO os_ci_outage(outage_id,record_id,request_id,fingerprint,kind,summary,begin_ms,end_ms,cancelled,revision) VALUES(?,?,?,?,?,?,?,?,0,1)",
+                id(), ci, id(), id(), kind, kind + " " + begin, begin, end);
+    }
+
+    /** A long-running degradation stays listed as ongoing however many entries began after it. */
+    static void ongoingBeyondRecentLimit(WorkflowSupport h) throws Exception {
+        h.account(EMPLOYEE, "requester");
+        String ci = ServiceOutagesAcceptance.ci(h);
+        long now = System.currentTimeMillis(), first = now - 9 * ServiceStatus.DAY, last = now - 3_600_000;
+        publish(h, ci, 0, "Degraded", false, true);
+        try {
+            try (var db = h.store.open()) {
+                insert(db, ci, "degradation", now - 10 * ServiceStatus.DAY, 0);
+                for (int n = 0; n < 100; n++) {
+                    long begin = first + n * (last - first) / 99;
+                    insert(db, ci, "outage", begin, begin + 60_000);
+                }
+                db.connection.commit();
+            }
+            var service = result(h.get(BOARD + "/" + ci, auth(EMPLOYEE)));
+            assertEquals("degradation", service.get("status"));
+            var entries = objects(service.get("entries"));
+            assertTrue(entries.stream().anyMatch(e -> e.get("kind").equals("degradation") && e.get("status").equals("ongoing")),
+                    "ongoing degradation missing from " + entries.size() + " entries");
+        } finally {
+            publish(h, ci, 1, "Degraded", false, false);
+        }
+    }
+
+    /** Only the next 100 scheduled entries are listed, nearest first, beside the ongoing one. */
+    static void nextScheduledLimit(WorkflowSupport h) throws Exception {
+        h.account(EMPLOYEE, "requester");
+        String ci = ServiceOutagesAcceptance.ci(h);
+        long now = System.currentTimeMillis();
+        publish(h, ci, 0, "Upcoming", false, true);
+        try {
+            try (var db = h.store.open()) {
+                for (int n = 1; n <= 101; n++) insert(db, ci, "planned", now + n * ServiceStatus.DAY, now + n * ServiceStatus.DAY + 3_600_000);
+                insert(db, ci, "outage", now - 600_000, 0);
+                db.connection.commit();
+            }
+            var entries = objects(result(h.get(BOARD + "/" + ci, auth(EMPLOYEE))).get("entries"));
+            assertEquals(100, entries.stream().filter(e -> e.get("status").equals("scheduled")).count());
+            assertTrue(entries.stream().anyMatch(e -> e.get("begin").equals(at(now + ServiceStatus.DAY))), "nearest scheduled entry missing");
+            assertFalse(entries.stream().anyMatch(e -> e.get("begin").equals(at(now + 101 * ServiceStatus.DAY))), "101st scheduled entry listed");
+            assertTrue(entries.stream().anyMatch(e -> e.get("kind").equals("outage") && e.get("status").equals("ongoing")), "ongoing outage missing");
+        } finally {
+            publish(h, ci, 1, "Upcoming", false, false);
+        }
+    }
+
     /** At most 250 services appear, and removing a published service removes its status and followers. */
     static void capacity(WorkflowSupport h) throws Exception {
         h.account(EMPLOYEE, "requester");
