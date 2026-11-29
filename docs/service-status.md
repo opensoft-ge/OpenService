@@ -41,7 +41,7 @@ Notices follow the account's notification preference and are not sent to deactiv
 | `POST /api/openservice/service-status/{id}` | Any signed-in account | Body exactly `{"following": true\|false}`; returns the service page. 400 for any other body, 404 when not published. |
 | `POST /api/openservice/configuration-items/{id}/status-page` | Administrator | Body exactly `revision`, `label` (1 to 80 characters), `details` and `published` (booleans). Returns the settings with `followers`. 403 for others, 404 for an unknown item, 409 for a stale revision, 400 beyond 250 published services. |
 
-Entries carry `kind` (`outage`, `degradation`, `planned`), `kind_label`, `status` (`scheduled`, `ongoing`, `ended`), `begin`, `end` (empty while open) and `message` (empty unless summaries are shown). The staff outage page also returns `status_page` and `can_publish`. Notification context for these notices resolves to `/service-status/{id}`. Migration 119 adds `os_status_service` and `os_status_subscription`; existing outages stay staff-only until a service is published.
+Entries carry `record_id` (the published service id), `service` (its published label), `kind` (`outage`, `degradation`, `planned`), `kind_label`, `status` (`scheduled`, `ongoing`, `ended`), `begin`, `end` (empty while open) and `message` (empty unless summaries are shown). The staff outage page also returns `status_page` and `can_publish`. Notification context for these notices resolves to `/service-status/{id}`. Migration 119 adds `os_status_service` and `os_status_subscription`; existing outages stay staff-only until a service is published.
 
 ## Compatibility scope
 

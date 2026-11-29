@@ -308,6 +308,37 @@ final class ServiceStatusAcceptance {
         }
     }
 
+    /** Only the 100 latest-starting entries that ended within the 90 days are listed, beside the ongoing and scheduled ones, latest begin first. */
+    static void endedLimit(WorkflowSupport h) throws Exception {
+        h.account(EMPLOYEE, "requester");
+        String ci = ServiceOutagesAcceptance.ci(h);
+        long now = System.currentTimeMillis(), first = now - 80 * ServiceStatus.DAY, last = now - 3_600_000;
+        publish(h, ci, 0, "Ended", false, true);
+        try {
+            try (var db = h.store.open()) {
+                for (int n = 0; n <= 100; n++) {
+                    long begin = first + n * (last - first) / 100;
+                    insert(db, ci, "outage", begin, begin + 60_000);
+                }
+                insert(db, ci, "degradation", now - 600_000, 0);
+                insert(db, ci, "planned", now + ServiceStatus.DAY, now + ServiceStatus.DAY + 3_600_000);
+                db.connection.commit();
+            }
+            var entries = objects(result(h.get(BOARD + "/" + ci, auth(EMPLOYEE))).get("entries"));
+            assertEquals(100, entries.stream().filter(e -> e.get("status").equals("ended")).count());
+            assertTrue(entries.stream().anyMatch(e -> e.get("begin").equals(at(last))), "latest-starting ended entry missing");
+            assertFalse(entries.stream().anyMatch(e -> e.get("begin").equals(at(first))), "earliest-starting ended entry listed");
+            assertTrue(entries.stream().anyMatch(e -> e.get("kind").equals("degradation") && e.get("status").equals("ongoing")), "ongoing entry missing");
+            assertTrue(entries.stream().anyMatch(e -> e.get("kind").equals("planned") && e.get("status").equals("scheduled")), "scheduled entry missing");
+            var begins = entries.stream().map(e -> Instant.parse((String) e.get("begin"))).toList();
+            var sorted = new ArrayList<>(begins);
+            sorted.sort(Comparator.reverseOrder());
+            assertEquals(sorted, begins, "entries not in descending begin order");
+        } finally {
+            publish(h, ci, 1, "Ended", false, false);
+        }
+    }
+
     /** At most 250 services appear, and removing a published service removes its status and followers. */
     static void capacity(WorkflowSupport h) throws Exception {
         h.account(EMPLOYEE, "requester");
