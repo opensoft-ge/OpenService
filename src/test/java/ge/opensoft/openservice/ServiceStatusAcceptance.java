@@ -222,6 +222,17 @@ final class ServiceStatusAcceptance {
         return copy;
     }
 
+    /** The administrator's status page panel describes what employees see: every scheduled maintenance entry is on the service page, not only the next five days. */
+    static void disclosure(WorkflowSupport h) throws Exception {
+        String ci = ServiceOutagesAcceptance.ci(h);
+        String page = html(h.get("/record/cmdb_ci/" + ci + "/outages", auth("admin")));
+        int start = page.indexOf("id=\"status-page\"");
+        assertTrue(start >= 0, page);
+        String panel = page.substring(start, page.indexOf("</section>", start));
+        assertFalse(panel.contains("planned maintenance in the next five days."), panel);
+        assertTrue(panel.contains("scheduled maintenance") && panel.contains("service page"), panel);
+    }
+
     /** At most 250 services appear, and removing a published service removes its status and followers. */
     static void capacity(WorkflowSupport h) throws Exception {
         h.account(EMPLOYEE, "requester");

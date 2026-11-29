@@ -18,17 +18,17 @@ Every signed-in account, including requesters and readers, can open **Service st
 - **Planned maintenance in the next five days** lists maintenance that has not started yet.
 - **Services** lists each published service with its worst current status and whether you follow it.
 
-The service page shows one mark per UTC day for the last 90 days, each showing the most severe status that day: No issues (a short bar), Planned maintenance (a dashed outline), Service degradation (a striped bar) or Outage (a full solid bar). The legend repeats these shapes. Days with an entry are in the Tab order and show their date and status when focused. Below the marks are the recent and upcoming entries. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
+The service page shows one mark per UTC day for the last 90 days, each showing the most severe status that day: No issues (a short bar), Planned maintenance (a dashed outline), Service degradation (a striped bar) or Outage (a full solid bar). The legend repeats these shapes. Days with an entry are in the Tab order and show their date and status when focused. Below the marks are the recent entries and all scheduled maintenance, not only the next five days. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
 
 ## Follow a service
 
-On a service page, **Follow** adds the service to your followed list; **Stop following** removes it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff, a monitor episode (an outage) or a circuit interruption (an outage and its end):
+On a service page, **Follow** marks the service **Following** in the board's **Services** list (`following: true` in the API); **Stop following** clears it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff, a monitor episode (an outage) or a circuit interruption (an outage and its end):
 
 - record an outage, degradation or maintenance that has not already ended (`Payroll: Outage since 2026-11-28T09:00:00Z.` or `Payroll: Planned maintenance scheduled from … until ….`);
 - record its end (`Payroll: Outage ended at ….`), including when staff review a monitor episode's recovery;
 - withdraw an entry that had not ended (`Payroll: Outage entry withdrawn.`).
 
-An automated outage carries a generated summary (the monitored service title, or `Circuit interruption at` and the circuit name), shown to employees only when outage summaries are shown.
+An automated outage carries a generated summary (the title of the monitored resource in the service map, or `Circuit interruption at` and the network port's title), shown to employees only when outage summaries are shown.
 
 Notices follow the account's notification preference and are not sent to deactivated accounts or accounts awaiting a password change. Recording or withdrawing an entry that ended in the past changes the history but sends nothing. A duplicate staff submission with the same request identity is recognized and sends nothing new. When a service is unpublished, its page and earlier notification links return 404 and no further notices are sent; followers are kept in case it is published again. Deleting the configuration item removes its status settings and followers.
 
