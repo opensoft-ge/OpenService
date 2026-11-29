@@ -1,6 +1,6 @@
 # Employee service status
 
-Employees can check whether a service is affected before they report a problem. They can also follow a service to hear when an outage starts, ends or is withdrawn. The status comes from the outages recorded on configuration items: those desk staff record, and those opened and closed automatically by service monitoring episodes and network circuit interruptions. An administrator decides which items appear on the status page and under what name.
+Employees can check whether a service is affected before they report a problem. They can also follow a service to hear when an outage starts, ends or is withdrawn. The status comes from the outages recorded on configuration items: those desk staff record, those opened automatically by service monitoring episodes and ended when staff review recovery after every monitor reports up, and those opened and closed automatically by network circuit interruptions. An administrator decides which items appear on the status page and under what name.
 
 ## Publish a service
 
@@ -22,10 +22,10 @@ The service page shows one mark per UTC day for the last 90 days, each showing t
 
 ## Follow a service
 
-On a service page, **Follow** adds the service to your followed list; **Stop following** removes it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff, or for an outage and its end a monitor episode or circuit interruption:
+On a service page, **Follow** adds the service to your followed list; **Stop following** removes it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff, a monitor episode (an outage) or a circuit interruption (an outage and its end):
 
 - record an outage, degradation or maintenance that has not already ended (`Payroll: Outage since 2026-11-28T09:00:00Z.` or `Payroll: Planned maintenance scheduled from … until ….`);
-- record its end (`Payroll: Outage ended at ….`);
+- record its end (`Payroll: Outage ended at ….`), including when staff review a monitor episode's recovery;
 - withdraw an entry that had not ended (`Payroll: Outage entry withdrawn.`).
 
 An automated outage carries a generated summary (the monitored service title, or `Circuit interruption at` and the circuit name), shown to employees only when outage summaries are shown.
@@ -65,10 +65,10 @@ Self-hosted Docker walkthrough (PostgreSQL, schema 119) with an administrator, a
 - Recording the end sent `Payroll: Outage ended at 2026-11-28T12:00:31.283Z.`; the status returned to No issues while today's mark stayed Outage and the entry showed ended.
 - After unpublishing, the service page and the earlier notification link returned 404 and the board listed 0 services; the follower row was kept.
 
-Automated evidence: `ServiceStatusAcceptance` (journey and the 250-service limit) runs on SQLite and PostgreSQL, `ServiceStatusBrowserAcceptance` covers the keyboard follow journey with axe in light, dark and mobile layouts, and `MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished` checks the upgrade. Focused run:
+Automated evidence: `ServiceStatusAcceptance` (journey and the 250-service limit) runs on SQLite and PostgreSQL, `ServiceStatusBrowserAcceptance` covers the keyboard follow journey with axe in light, dark and mobile layouts (`BrowserTest#serviceStatusFollowJourney`) and day marks that differ by shape, not only colour, with days that have entries reachable by keyboard (`BrowserTest#serviceStatusDayMarksWithoutColour`), and `MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished` checks the upgrade. Focused run:
 
 ```
-./mvnw -B '-Dtest=WorkflowTest#serviceStatus*,PostgresWorkflowTest#serviceStatus*,BrowserTest#serviceStatusFollowJourney,MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished' test
+./mvnw -B '-Dtest=WorkflowTest#serviceStatus*,PostgresWorkflowTest#serviceStatus*,BrowserTest#serviceStatus*,MigrationsTest#serviceStatusUpgradeKeepsOutagesPrivateUntilPublished' test
 ```
 
 `sh scripts/verify.sh` passed: 2190 tests with 0 failures, errors or skips; repository JaCoCo line 25089/25089, branch 19174/19174, method 1895/1895. Touched files: `ServiceStatus` 93/93 lines, 71/71 branches, 12/12 methods; `ServiceOutages` 11/11, 106/106, 9/9; `Migrations` 552/552, 268/268, 3/3; `Service` 590/590, 308/308, 39/39; `NoticeTargets` 26/26, 22/22, 3/3; `WebController` 3143/3143, 3051/3051, 46/46.

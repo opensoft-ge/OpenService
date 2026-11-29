@@ -7,7 +7,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.*;
 
-/** Status for administrator-published services, visible to every signed-in account, derived from staff-recorded outages, with opt-in updates. */
+/** Status for administrator-published services, visible to every signed-in account, derived from recorded outages (staff, monitor episode and circuit sources), with opt-in updates. */
 final class ServiceStatus {
     private ServiceStatus() {}
 
@@ -126,7 +126,7 @@ final class ServiceStatus {
         return settings(db, id);
     }
 
-    /** Tell followers of a published service about a staff outage change, in the same transaction as the change. */
+    /** Tell followers of a published service about a recorded outage change, in the same transaction as the change. */
     static void announce(Store.Db db, String id, String outage, String operation, long now) throws SQLException {
         var service = db.one("SELECT label FROM os_status_service WHERE record_id=? AND published=1", id);
         if (service == null) return;
