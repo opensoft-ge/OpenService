@@ -5,7 +5,7 @@
 **OS-ITSM-STATUS-01**, implemented (primary workstream 13, secondary 6; OS-PARITY-04/05). This round delivers the employee status view that OS-DISC-RECORDED-OUTAGE-AVAILABILITY recorded as missing.
 - An administrator publishes selected configuration items under an employee-facing name, with outage summaries optional.
 - Every signed-in account sees current issues, planned maintenance in the next five days and 90 days of daily status per service. Staff evidence never reaches employees.
-- An employee follows a service and receives an inbox notice when an outage starts, ends or is withdrawn. The report form lists current issues.
+- An employee follows a service and receives an inbox notice when an outage starts, ends or is withdrawn, including outages that monitor episodes and circuit interruptions record. The report form lists current issues.
 - Unpublishing hides the page and earlier notice links. A duplicate staff submission sends nothing new. [Employee and administrator walkthrough](service-status.md)
 
 **OS-ITSM-STATUS-02** (new, missing/P2, WS13): business services with service offerings. In Brazil an outage on a business service adds its child offerings to the affected items. Acceptance: publishing a parent service lists its offerings, and an outage on the parent shows each offering as affected. Depends on a typed service and offering model (OS-PARITY-01).

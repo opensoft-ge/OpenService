@@ -226,6 +226,19 @@ final class ServiceStatusAcceptance {
     static void capacity(WorkflowSupport h) throws Exception {
         h.account(EMPLOYEE, "requester");
         String kept = ServiceOutagesAcceptance.ci(h), removed = ServiceOutagesAcceptance.ci(h);
+        var fillers = new ArrayList<String>();
+        try {
+            capacity(h, kept, removed, fillers);
+        } finally {
+            // The store is shared across journeys: unpublish the fillers so later publishes stay under the limit.
+            try (var db = h.store.open()) {
+                for (String extra : fillers) db.update("UPDATE os_status_service SET published=0 WHERE record_id=?", extra);
+                db.connection.commit();
+            }
+        }
+    }
+
+    private static void capacity(WorkflowSupport h, String kept, String removed, List<String> fillers) throws Exception {
         try (var db = h.store.open()) {
             PlatformFoundationTest.bind(db);
             // Other journeys may share this store; fill exactly to one below the limit.
@@ -233,6 +246,7 @@ final class ServiceStatusAcceptance {
             for (int n = 0; n < 249 - existing; n++) {
                 String extra = Service.create(db, "cmdb_ci", map("short_description", "Service " + n), "admin").get("sys_id").toString();
                 db.update("INSERT INTO os_status_service(record_id,label,details,published,revision) VALUES(?,?,0,1,1)", extra, "Service " + n);
+                fillers.add(extra);
             }
             db.connection.commit();
         }

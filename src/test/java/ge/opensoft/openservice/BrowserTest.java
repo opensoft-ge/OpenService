@@ -104,6 +104,7 @@ class BrowserTest {
     @Test void slaEscalationPlanAndRecipientReviewJourney() throws Exception { SlaEscalationsBrowserAcceptance.run(this); }
     @Test void recordedOutageRecoveryAndAvailabilityJourney() throws Exception { ServiceOutagesBrowserAcceptance.run(this); }
     @Test void serviceStatusFollowJourney() throws Exception { ServiceStatusBrowserAcceptance.run(this); }
+    @Test void serviceStatusDayMarksWithoutColour() throws Exception { ServiceStatusBrowserAcceptance.dayMarksWithoutColour(this); }
     @Test void typedRelationshipReviewAndImpactJourney() throws Exception { TypedRelationshipsBrowserAcceptance.run(this); }
     @Test void discoveryReconciliationJourney() throws Exception { DiscoveryReconciliationBrowserAcceptance.run(this); }
     @Test void reviewedIncidentTriageAppliesOneAuthorizedChange() throws Exception { IncidentTriageBrowserAcceptance.run(this); }

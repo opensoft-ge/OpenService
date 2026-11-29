@@ -78,4 +78,42 @@ final class ServiceStatusBrowserAcceptance {
             assertThat(panel).containsText("Followers: 0.");
         }
     }
+
+    /** Day marks must not rely on colour alone, and each day's date and status must be reachable without a mouse. */
+    static void dayMarksWithoutColour(BrowserTest h) throws Exception {
+        String suffix = id().substring(0, 8), employee = "StatusMarks" + suffix, label = "Mail " + suffix, ci;
+        long begin = System.currentTimeMillis() - 60_000;
+        try (var db = h.store.open()) {
+            PlatformFoundationTest.bind(db);
+            Service.createAccount(db, map("name", employee, "role", "requester", "password", WorkflowSupport.PASSWORD));
+            ci = Service.create(db, "cmdb_ci", map("short_description", "Mail platform"), "admin").get("sys_id").toString();
+            ServiceStatus.publish(db, ci, map("revision", 0, "label", label, "details", true, "published", true));
+            ServiceOutages.save(db, ci, ServiceOutagesAcceptance.body("outage", ServiceStatusAcceptance.at(begin), ""), System.currentTimeMillis());
+            db.connection.commit();
+        }
+        try (var p = Playwright.create(); var browser = p.chromium().launch(); var context = browser.newContext()) {
+            var page = context.newPage();
+            FulfilmentBrowserAcceptance.login(h, page, employee);
+            page.navigate(h.base() + "/service-status/" + ci);
+            var outage = page.locator(".status-day.status-outage").last();
+            var clear = page.locator(".status-day.status-no_issues").first();
+            assertThat(outage).hasCount(1);
+            String cues = "el => { const s = getComputedStyle(el), b = getComputedStyle(el, '::before'), a = getComputedStyle(el, '::after');"
+                    + " return [s.height, s.width, s.borderTopStyle, s.borderTopWidth, s.backgroundImage, s.outlineStyle, s.clipPath, s.maskImage, s.boxShadow,"
+                    + " b.content, b.backgroundImage, b.height, a.content, a.backgroundImage, a.height].join('|'); }";
+            Object outageCues = outage.evaluate(cues), clearCues = clear.evaluate(cues);
+            String detail = ServiceStatusAcceptance.at(begin).substring(0, 10) + ": Outage";
+            String reachable = "el => { const f = 'a[href],button,summary,input,select,[tabindex]:not([tabindex=\\'-1\\'])';"
+                    + " if (el.matches(f) || el.querySelector(f)) return true;"
+                    + " const shown = n => { for (; n && n !== el.parentElement; n = n.parentElement) { const s = getComputedStyle(n), r = n.getBoundingClientRect();"
+                    + " if (r.width <= 1 || r.height <= 1 || s.clip !== 'auto' || s.clipPath !== 'none' || s.visibility === 'hidden') return false; } return true; };"
+                    + " const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);"
+                    + " for (let t = w.nextNode(); t; t = w.nextNode()) if (t.textContent.trim() && shown(t.parentElement)) return true; return false; }";
+            Object keyboard = outage.evaluate(reachable);
+            assertTrue(outage.textContent().contains(detail), outage.textContent());
+            assertAll(
+                    () -> assertNotEquals(clearCues, outageCues, "Outage and No issues day marks differ only by colour"),
+                    () -> assertEquals(true, keyboard, "The outage day's date and status are not reachable without hovering"));
+        }
+    }
 }

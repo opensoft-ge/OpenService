@@ -13,6 +13,7 @@ OpenService implements these views for administrator-published configuration ite
 Local differences:
 - No separate business service class; publication selects items and names them.
 - Followers get inbox notices for start, end and withdrawal. Brazil does not document subscriber events or channels, so this is a local design.
+- Outages opened and closed by monitor episodes and circuit interruptions update a published service and notify followers like staff entries; no status is computed directly from monitoring health.
 - No email or SMS updates (OS-ITSM-STATUS-03) and no offering inheritance (OS-ITSM-STATUS-02).
 
 [Walkthrough and contract](service-status.md)

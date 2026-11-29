@@ -1,6 +1,6 @@
 # Employee service status
 
-Employees can check whether a service is affected before they report a problem. They can also follow a service to hear when an outage starts, ends or is withdrawn. The status comes from the outages that desk staff already record on configuration items. An administrator decides which items appear on the status page and under what name.
+Employees can check whether a service is affected before they report a problem. They can also follow a service to hear when an outage starts, ends or is withdrawn. The status comes from the outages recorded on configuration items: those desk staff record, and those opened and closed automatically by service monitoring episodes and network circuit interruptions. An administrator decides which items appear on the status page and under what name.
 
 ## Publish a service
 
@@ -18,15 +18,17 @@ Every signed-in account, including requesters and readers, can open **Service st
 - **Planned maintenance in the next five days** lists maintenance that has not started yet.
 - **Services** lists each published service with its worst current status and whether you follow it.
 
-The service page shows one mark per UTC day for the last 90 days, coloured by the most severe status that day: No issues, Planned maintenance, Service degradation or Outage. Below the marks are the recent and upcoming entries. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
+The service page shows one mark per UTC day for the last 90 days, each showing the most severe status that day: No issues (a short bar), Planned maintenance (a dashed outline), Service degradation (a striped bar) or Outage (a full solid bar). The legend repeats these shapes. Days with an entry are in the Tab order and show their date and status when focused. Below the marks are the recent and upcoming entries. The report form under **Report a problem** lists current issues so an employee can see that the desk already knows.
 
 ## Follow a service
 
-On a service page, **Follow** adds the service to your followed list; **Stop following** removes it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff:
+On a service page, **Follow** adds the service to your followed list; **Stop following** removes it. Following is personal, takes effect at once and can be repeated safely. A follower receives an inbox notification, linked back to the service page, when staff, or for an outage and its end a monitor episode or circuit interruption:
 
-- record an outage, degradation or maintenance that has not already ended (`Payroll: Outage since 2026-11-28T09:00:00.000Z.` or `Payroll: Planned maintenance scheduled from … until ….`);
+- record an outage, degradation or maintenance that has not already ended (`Payroll: Outage since 2026-11-28T09:00:00Z.` or `Payroll: Planned maintenance scheduled from … until ….`);
 - record its end (`Payroll: Outage ended at ….`);
 - withdraw an entry that had not ended (`Payroll: Outage entry withdrawn.`).
+
+An automated outage carries a generated summary (the monitored service title, or `Circuit interruption at` and the circuit name), shown to employees only when outage summaries are shown.
 
 Notices follow the account's notification preference and are not sent to deactivated accounts or accounts awaiting a password change. Recording or withdrawing an entry that ended in the past changes the history but sends nothing. A duplicate staff submission with the same request identity is recognized and sends nothing new. When a service is unpublished, its page and earlier notification links return 404 and no further notices are sent; followers are kept in case it is published again. Deleting the configuration item removes its status settings and followers.
 
@@ -45,7 +47,7 @@ Entries carry `kind` (`outage`, `degradation`, `planned`), `kind_label`, `status
 
 The 28 November 2026 review covered the ServiceNow Brazil Service Portal service status widgets: Business Service Status, Current Status, Planned Maintenance, Service History, Service Status, the legend and Service Status Subscription. Brazil shows services from `cmdb_ci_service`. It treats an outage as ongoing when its end is empty or later than now, lists planned maintenance in the next five days, shows three months of daily status and lets users subscribe. OpenService has no separate business service class, so an administrator publishes selected configuration items instead. The four status labels follow the Brazil legend, and the optional outage summary mirrors the Current Status widget's **Show outage details** option.
 
-Brazil does not document which events notify a subscriber, by which channel, or how unsubscribing works; the official subscription page lists no options. The begin, end and withdrawal notices above are a local design informed by community descriptions, not verified vendor behaviour. Not covered: email or SMS delivery of status updates, service offerings and child offerings inherited from a business service, monitoring-driven status, the Desktop Assistant outage view and Service Portal widget configuration. [Service status widgets](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/service-status-widgets.html) · [Current Status](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/current-status-widget.html) · [Planned Maintenance](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/planned-maintenance-widget.html) · [Service Status Subscription](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/service-status-subscription.html)
+Brazil does not document which events notify a subscriber, by which channel, or how unsubscribing works; the official subscription page lists no options. The begin, end and withdrawal notices above are a local design informed by community descriptions, not verified vendor behaviour. Not covered: email or SMS delivery of status updates, service offerings and child offerings inherited from a business service, status computed directly from monitoring health (monitor episodes and circuit interruptions appear only through the outages they record), the Desktop Assistant outage view and Service Portal widget configuration. [Service status widgets](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/service-status-widgets.html) · [Current Status](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/current-status-widget.html) · [Planned Maintenance](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/planned-maintenance-widget.html) · [Service Status Subscription](https://www.servicenow.com/docs/r/platform-user-interface/service-portal/service-status-subscription.html)
 
 The reference family was Brazil with Patch 2 (W46 hotfix listed on 12 November 2026). This pass kept Java 27 and Spring Boot 4.2.0.
 
