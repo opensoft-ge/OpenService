@@ -96,6 +96,37 @@ class MigrationsTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false,true})
+    void approvalDutiesUpgradeKeepsWholeTypeCoverage(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String record,approval,grant;
+        try(var db=new Store(env).open()){
+            var admin=ApprovalTest.as(db,"admin");
+            for(String user:List.of("DutyUpgradeOwner","DutyUpgradeDeputy"))
+                Service.createAccount(db,Values.map("name",user,"role","agent","password",WorkflowSupport.PASSWORD));
+            record=PlatformFoundationTest.record(db,"incident","Upgrade duty review");
+            approval=Approvals.request(db,"incident",record,admin,ApprovalAcceptance.proposal("DutyUpgradeOwner")).get("approval_id").toString();
+            var owner=ApprovalTest.as(db,"DutyUpgradeOwner");
+            String today=ApprovalCoverageAcceptance.TODAY;
+            grant=ApprovalCoverage.change(db,owner,ApprovalCoverageAcceptance.window("DutyUpgradeDeputy","incident",today,today)).get("id").toString();
+            db.update("DROP TABLE os_approval_duty");
+            db.update("ALTER TABLE os_approval_cover DROP COLUMN duty_id");
+            db.update("DELETE FROM os_migration WHERE version>=120");
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));
+            var deputy=ApprovalTest.as(db,"DutyUpgradeDeputy");
+            // A window from before duties existed still covers every review of its record type.
+            var window=Values.objects(ApprovalCoverage.page(db,Map.of()).get("windows")).getFirst();
+            assertEquals(List.of(grant,"","active"),List.of(window.get("id"),window.get("duty_id"),window.get("status")));
+            var decision=Approvals.decide(db,"incident",record,approval,deputy,Values.map("decision","approved","comment","Covered after upgrade"));
+            assertEquals(List.of("DutyUpgradeOwner",grant),List.of(decision.get("covered_for"),decision.get("cover_id")));
+            assertEquals(0,db.count("SELECT COUNT(*) FROM os_approval_duty"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
     void serviceStatusUpgradeKeepsOutagesPrivateUntilPublished(boolean postgres) throws Exception {
         var env = configuration(postgres);
         String ci;

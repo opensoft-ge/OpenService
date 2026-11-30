@@ -2,22 +2,38 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}">
 <main class="platform-page">
   <a href="/account/approvals">My approvals</a>
-  <section class="page-heading"><div><h1>Approval coverage</h1><p>Choose who can review work assigned to you while you are away. Dates use UTC.</p></div></section>
+  <section class="page-heading"><div><h1>Approval coverage</h1><p>Choose who can review work assigned to you while you are away. Dates use UTC.</p>
+    <p th:if="${user.role=='admin'}"><a href="/admin/approval-duties">Manage delegation duties</a></p></div></section>
   <section class="panel retention-panel"><h2>Schedule coverage</h2>
+    <p>Cover a whole record type, or choose a duty to hand over only the reviews that match its condition. Reviews outside the duty stay with you.</p>
     <form class="record-form" method="post" action="/account/approval-coverage">
-      <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="schedule">
-      <label>Substitute username<input name="deputy" maxlength="80" required></label>
-      <label>Record type<select name="table"><option th:each="name : ${coverage.tables}" th:value="${name}" th:text="${name}"></option></select></label>
-      <label>Start date<input type="date" name="starts" th:value="${coverage.today}" required></label>
-      <label>Last date<input type="date" name="ends" th:min="${coverage.today}" required></label>
-      <button class="button primary">Schedule coverage</button>
+      <input type="hidden" name="csrf" th:value="${csrf}">
+      <label>Substitute username<input name="deputy" maxlength="80" required th:value="${draft == null ? '' : draft.deputy}"></label>
+      <label>Record type<select name="table"><option th:each="name : ${coverage.tables}" th:value="${name}" th:text="${name}" th:selected="${draft != null and draft['table'] == name}"></option></select></label>
+      <label>Duty<select name="duty"><option value="">All reviews of this type</option>
+        <option th:each="duty : ${coverage.duties}" th:value="${duty.duty_id}" th:text="|${duty.name} (${duty.table}: ${duty.condition})|" th:selected="${draft != null and draft['duty'] == duty.duty_id}"></option></select></label>
+      <label>Start date<input type="date" name="starts" th:value="${draft == null ? coverage.today : draft.starts}" required></label>
+      <label>Last date<input type="date" name="ends" th:min="${coverage.today}" th:value="${draft == null ? '' : draft.ends}" required></label>
+      <button class="button primary" name="operation" value="schedule">Schedule coverage</button>
+      <button class="button" name="operation" value="preview">Preview coverage</button>
     </form>
+  </section>
+  <section class="panel retention-panel" th:if="${preview != null}" id="coverage-preview" aria-labelledby="coverage-preview-heading">
+    <h2 id="coverage-preview-heading">Coverage preview</h2>
+    <p th:text="|${preview.deputy} would see ${preview.covered_count} of your current pending reviews; ${preview.retained_count} would stay with you.|"></p>
+    <p th:if="${preview.duty != ''}" th:text="|Duty: ${preview.duty}. Records are checked again when the substitute decides.|"></p>
+    <p th:if="${preview.truncated}">Only your 200 most recent pending reviews were checked.</p>
+    <h3>Handed over</h3>
+    <ul><li th:each="item : ${preview.covered}"><a th:href="@{/record/{table}/{id}/approvals(table=${item.table},id=${item.record_id})}" th:text="|${item.number} · proposed state ${item.target_state}|"></a></li></ul>
+    <h3>Stays with you</h3>
+    <ul><li th:each="item : ${preview.retained}"><a th:href="@{/record/{table}/{id}/approvals(table=${item.table},id=${item.record_id})}" th:text="|${item.number} · ${item.reason == 'outside_duty' ? 'outside the duty' : 'the substitute cannot take part in this review'}|"></a></li></ul>
   </section>
   <section class="panel retention-panel"><h2>Coverage windows</h2>
     <p th:if="${coverage.windows.isEmpty()}">You have no coverage arrangements.</p>
     <article th:each="window : ${coverage.windows}">
       <h3 th:text="|${window.deputy_name} covers ${window.principal_name}|"></h3>
       <p th:text="|${window.record_table} · ${window.starts} to ${window.ends} UTC · ${window.status}|"></p>
+      <p th:if="${window.duty_id != ''}" th:text="|Duty: ${window.duty_name} (${window.duty_condition})|"></p>
       <form th:if="${window.principal==coverage.viewer and #lists.contains({'active','scheduled','invalidated'},window.status)}" method="post" action="/account/approval-coverage">
         <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="revoke"><input type="hidden" name="id" th:value="${window.id}">
         <button class="button">Revoke coverage</button>
@@ -44,7 +60,7 @@
     <h2>Recent decisions under coverage</h2>
     <article th:each="decision : ${coverage.decisions}">
       <p><a th:href="@{/record/{table}/{id}/approvals(table=${decision.record_table},id=${decision.record_id})}"
-          th:text="|${decision.approver_name} ${decision.status} for ${decision.covered_for}|"></a>
+          th:text="|${decision.approver_name} ${decision.status} for ${decision.covered_for}${decision.duty_name == '' ? '' : ' under ' + decision.duty_name}|"></a>
         · <time th:text="|${decision.decided_at} UTC|"></time></p>
     </article>
   </section>

@@ -1,5 +1,24 @@
 # ServiceNow compatibility ledger
 
+## Conditional approval coverage, 30 November 2026
+
+**OS-ITSM-APR-04, implemented** (blueprint approvals section; OS-PARITY-02/08). Brazil Granular Delegation (pages updated 10 September 2026; rechecked 2026-11-30) lets a delegation administrator define rules by table and condition. Employees then choose those rules ("duties") for a dated delegate. The delegate must already have access to the records.
+
+OpenService now offers:
+- administrator-defined duties: one record type and an encoded-query condition, validated against the record type;
+- a reviewer's choice of a duty instead of a whole record type, with a preview of which pending reviews would be handed over and which stay;
+- matching at listing and decision time under each person's own record and field access;
+- different duties on one record type for different substitutes at the same time.
+
+A duty in use keeps its condition; its name, description and active flag can still change. Deactivating a duty stops new covered decisions, and reactivating it restores them.
+
+Local differences:
+- Brazil positions Granular Delegation for employee (HR) tasks, not ITSM fulfillers. OpenService applies the same rule model to staff peer reviews, as a deliberate local extension of OS-ITSM-APR-03.
+- Not covered: delegator and delegate user criteria, rule categories, assignment (task) delegation, copied notifications, meeting invitations and an administrator creating a delegation for another user.
+- Conditions use the existing encoded-query subset (AND only), not full GlideFilter.
+
+[Operator guide](approval-coverage.md#delegation-duties)
+
 ## Employee service status, 28 November 2026
 
 **OS-ITSM-STATUS-01, implemented** (blueprint service portal and CMDB sections; OS-PARITY-04/05). The Brazil Service Portal service status widgets (retrieved 2026-11-28) show business services from `cmdb_ci_service`:
@@ -101,7 +120,7 @@ OS-ITSM-CHG-STD-02 and 03 track attachment, template-field and audience controls
 
 **OS-ITSM-APR-03**, OS-PARITY-02 and OS-PARITY-08, extends individual reassignment with a leave period, record-type scope, a personal queue, current-authority checks and attributable substitute decisions. The [operator guide](approval-coverage.md) follows a single catalog order through the review and native fulfillment gate. This closes the dated internal peer-review journey. Request Management retains its existing product-area score.
 
-The Brazil review also covered granular delegation rules, administrator-created delegations, catalog fulfillment, approval history and conversational approvals. **OS-ITSM-APR-04** tracks conditional coverage and permission-checked previews. Conversational approvals still need their own authorization and confirmation evidence. The next research focus is catalog item draft, publication and rollback. [Rule definition](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-rules.html) · [Administrator delegation](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-admin.html) · [Conversational approvals](https://www.servicenow.com/docs/r/employee-service-management/employee-experience-foundation/manage-approvals-with-approvals-agent.html)
+The Brazil review also covered granular delegation rules, administrator-created delegations, catalog fulfillment, approval history and conversational approvals. **OS-ITSM-APR-04** tracked conditional coverage and permission-checked previews; it was delivered on 30 November (see above). Conversational approvals still need their own authorization and confirmation evidence. The next research focus is catalog item draft, publication and rollback. [Rule definition](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-rules.html) · [Administrator delegation](https://www.servicenow.com/docs/r/employee-service-management/granular-delegation/create-delegation-admin.html) · [Conversational approvals](https://www.servicenow.com/docs/r/employee-service-management/employee-experience-foundation/manage-approvals-with-approvals-agent.html)
 
 ## Major incident stakeholder briefings, 22 November 2026
 

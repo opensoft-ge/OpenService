@@ -1,5 +1,32 @@
 # OpenService adoption roadmap and build order
 
+## Conditional approval coverage, 30 November 2026
+
+**OS-ITSM-APR-04**, implemented (primary workstream 7; OS-PARITY-02/08). A reviewer can now hand over only routine reviews while away:
+- An administrator defines a duty: a record type and a condition, such as `short_description=Replacement laptop`.
+- The reviewer previews which current pending reviews the substitute would get and which stay with them, then schedules the duty.
+- The substitute sees and decides only matching reviews, under their own record and field access. Two duties on one record type can go to different substitutes.
+- A used duty keeps its condition, and deactivating it stops covered decisions. Windows created before the upgrade still cover their whole record type. [Operator guide](approval-coverage.md#delegation-duties)
+
+Still open:
+- **OS-ITSM-APR-05** (new, missing/P2, WS7): assignment delegation. The Granular Delegation **Assignments** option hands over assigned tasks, not just approvals. Acceptance: a task assigned to the reviewer during the window and matching a duty appears in the substitute's work, and ends with the window. It depends on assignment-group membership checks.
+- **OS-ITSM-APR-06** (new, missing/P2, WS4): delegator and delegate eligibility criteria, rule categories and administrator-created delegations. Acceptance: a delegation administrator creates coverage for an absent reviewer, and an ineligible substitute is rejected by the criteria.
+- **OS-AI-001/003**: approving through a conversation remains open. It needs explicit confirmation bound to the decision. This round adds no model action, because the condition is configuration and the preview already shows the effect.
+
+Selection: the last three rounds were workstreams 13, 6 and 6. Approval coverage (WS7) had been deferred in each of those rounds. It completes the leave journey recorded on 22 November. Alternatives considered:
+- Sampled multi-question surveys (OS-REQ-SURVEY-02, WS14).
+- Native inbound message parsing (OS-DISC-INBOUND-MAIL-02, WS10).
+- Service offerings for published services (OS-ITSM-STATUS-02, WS13).
+
+Discovery checkpoint (2026-11-30):
+- Release: Brazil **Patch 2m** (20 November) is the latest patch, with the Patch 2m W48 hotfix listed on 25 November. This supersedes the Patch 2 W46 target recorded on 28 November.
+- Rechecked, unchanged since 10 September: Create delegation rules and Using Granular Delegation. The 22 November copies are reused.
+- New: Create delegation rule categories, Setting up Granular Delegation and the Granular Delegation overview. The overview says Granular Delegation is meant for employee users, not fulfillers such as ITSM users.
+- 404: Add delegation rule tables, at both its path and its short link.
+- New gaps: OS-ITSM-APR-05 and OS-ITSM-APR-06.
+
+Next research: the Brazil service offering and business service relationship pages for OS-ITSM-STATUS-02 (carried over), then the Approvals AI agent's confirmation model for OS-AI-003.
+
 ## Employee service status, 28 November 2026
 
 **OS-ITSM-STATUS-01**, implemented (primary workstream 13, secondary 6; OS-PARITY-04/05). This round delivers the employee status view that OS-DISC-RECORDED-OUTAGE-AVAILABILITY recorded as missing.

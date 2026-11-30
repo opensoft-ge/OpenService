@@ -2599,13 +2599,46 @@ public class WebController {
                 else {
                     var form=new LinkedHashMap<String,Object>(c.arguments());
                     form.remove("csrf");
+                    // The form offers a whole record type or a duty; a chosen duty decides the record type.
+                    if("".equals(form.get("duty"))) form.remove("duty");
+                    else if(form.containsKey("duty")) form.remove("table");
                     payload=form;
                 }
                 var result=ApprovalCoverage.change(c.db,c.user,payload);
-                return api ? json(map("result",result),200) : redirect(path);
+                if(api) return json(map("result",result),200);
+                if(!Boolean.TRUE.equals(result.get("preview"))) return redirect(path);
+                return view(c,"approval-coverage",map("table","my-approvals","coverage",ApprovalCoverage.page(c.db,Map.of()),"preview",result,"draft",payload));
             }
             var result=ApprovalCoverage.page(c.db,c.arguments());
             return api ? json(map("result",result),200) : view(c,"approval-coverage",map("table","my-approvals","coverage",result));
+        }
+        if (Set.of("/admin/approval-duties","/api/openservice/approval-duties").contains(path)) {
+            method(method,"GET","POST");
+            c.admin();
+            c.uniqueQuery();
+            c.noQuery();
+            boolean api=path.startsWith("/api/");
+            if (method.equals("POST")) {
+                EnterpriseData.lock(c.db);
+                Authentication.requireCurrent(c.db,c.user);
+                Object payload;
+                if (api) payload=body(c);
+                else {
+                    var form=new LinkedHashMap<String,Object>(c.arguments());
+                    form.remove("csrf");
+                    if(form.containsKey("revision")) form.put("revision",Service.number(Objects.toString(form.get("revision"),""),1,Integer.MAX_VALUE));
+                    if(form.containsKey("active")) {
+                        TypedFields.require(Set.of("true","false").contains(form.get("active")),"Use a boolean active flag");
+                        form.put("active",Boolean.parseBoolean(form.get("active").toString()));
+                    }
+                    payload=form;
+                }
+                var result=ApprovalDuties.change(c.db,c.user,payload);
+                return api ? json(map("result",result),200) : redirect(path);
+            }
+            var duties=ApprovalDuties.list(c.db);
+            return api ? json(map("result",map("duties",duties,"tables",ApprovalCoverage.TABLES)),200)
+                    : view(c,"approval-duties",map("table","my-approvals","duties",duties,"dutyTables",ApprovalCoverage.TABLES));
         }
         if (Set.of("/account/approvals", "/api/openservice/me/approvals").contains(path)) {
             method(method, "GET");

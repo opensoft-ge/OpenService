@@ -29,6 +29,7 @@ class BrowserTest {
 
     @Test void standardChangeCatalogJourney() throws Exception { StandardChangeBrowserAcceptance.run(this); }
     @Test void timedApprovalCoverageJourney() throws Exception { ApprovalCoverageBrowserAcceptance.run(this); }
+    @Test void approvalDutiesJourney() throws Exception { ApprovalDutiesBrowserAcceptance.run(this); }
     @Test void delegatedOfferingHandoff() throws Exception { CatalogueAuthorBrowser.run(this); }
     @Test void knowledgeCorrectionHandoff() throws Exception { KnowledgeCorrectionBrowserAcceptance.run(this); }
     @Test void callerInformationHandoff() throws Exception { CallerInformationBrowserAcceptance.run(this); }

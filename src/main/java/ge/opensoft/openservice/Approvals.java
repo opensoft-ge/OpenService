@@ -394,7 +394,7 @@ final class Approvals {
             db.update("UPDATE os_approval SET covered_for=approver_name,cover_id=?,approver_id=?,approver_name=? WHERE approval_id=?",
                     coverage.get("id"),actor.get("user_id"),actor.get("name"),approval);
             Service.audit(db,item,actor.get("name").toString(),"approval.covered",
-                    map("approval_id",approval,"coverage_id",coverage.get("id"),"principal",row.get("approver_id"),"deputy",actor.get("user_id")));
+                    map("approval_id",approval,"coverage_id",coverage.get("id"),"duty_id",coverage.get("duty_id"),"principal",row.get("approver_id"),"deputy",actor.get("user_id")));
         }
         db.update(
                 "UPDATE os_approval SET status=?,comment=?,decided_at=?,decision_revision=? WHERE"

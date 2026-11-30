@@ -277,6 +277,8 @@ abstract class WorkflowSupport {
     @Test void serviceStatusOngoingBeyondRecentLimit() throws Exception { ServiceStatusAcceptance.ongoingBeyondRecentLimit(this); }
     @Test void serviceStatusNextScheduledLimit() throws Exception { ServiceStatusAcceptance.nextScheduledLimit(this); }
     @Test void serviceStatusEndedLimit() throws Exception { ServiceStatusAcceptance.endedLimit(this); }
+    @Test void approvalDuties() throws Exception { ApprovalDutiesAcceptance.run(this); }
+    @Test void approvalDutiesPreviewLimits() throws Exception { ApprovalDutiesAcceptance.previewLimits(this); }
     @Test void typedRelationshipsRun() throws Exception { TypedRelationshipsAcceptance.run(this); }
     @Test void typedRelationshipsConfiguration() throws Exception { TypedRelationshipsAcceptance.configuration(this); }
     @Test void typedRelationshipsBoundaries() throws Exception { TypedRelationshipsAcceptance.boundaries(this); }

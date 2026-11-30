@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::main})}">
+<main class="platform-page">
+  <a href="/account/approval-coverage">Approval coverage</a>
+  <section class="page-heading"><div><h1>Delegation duties</h1>
+    <p>A duty names one record type and a condition. Reviewers can cover a duty instead of a whole record type, so only matching reviews go to their substitute. A duty never grants record or field access: both people must already be able to read the record and every field in the condition.</p></div></section>
+  <section class="panel retention-panel"><h2>Create a duty</h2>
+    <form class="record-form" method="post" action="/admin/approval-duties">
+      <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="create">
+      <label>Duty name<input name="name" maxlength="80" required></label>
+      <label>Description<input name="description" maxlength="400"></label>
+      <label>Record type<select name="table"><option th:each="name : ${dutyTables}" th:value="${name}" th:text="${name}"></option></select></label>
+      <label>Condition (encoded query, for example short_description=Replacement laptop^priority=4)<input name="condition" maxlength="1000" required></label>
+      <button class="button primary">Create duty</button>
+    </form>
+  </section>
+  <section class="panel retention-panel"><h2>Duties</h2>
+    <p th:if="${duties.isEmpty()}">No duties are defined.</p>
+    <article th:each="duty : ${duties}">
+      <h3 th:text="|${duty.name} · ${duty.table}|"></h3>
+      <p th:text="|${duty.active ? 'Active' : 'Inactive'} · used by ${duty.windows} coverage windows · revision ${duty.revision}|"></p>
+      <form class="record-form" method="post" action="/admin/approval-duties">
+        <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="update">
+        <input type="hidden" name="id" th:value="${duty.duty_id}"><input type="hidden" name="revision" th:value="${duty.revision}">
+        <label>Duty name<input name="name" maxlength="80" required th:value="${duty.name}"></label>
+        <label>Description<input name="description" maxlength="400" th:value="${duty.description}"></label>
+        <label>Condition<input name="condition" maxlength="1000" required th:value="${duty.condition}" th:readonly="${duty.windows > 0}"></label>
+        <p th:if="${duty.windows > 0}">The condition is fixed because coverage windows use this duty.</p>
+        <label>Status<select name="active"><option value="true" th:selected="${duty.active}">Active</option><option value="false" th:selected="${!duty.active}">Inactive</option></select></label>
+        <button class="button" th:text="|Save ${duty.name}|"></button>
+      </form>
+    </article>
+  </section>
+</main></html>
