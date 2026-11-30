@@ -225,7 +225,7 @@ final class IncidentClosure {
                         "can_followup",
                         false));
         if (!FieldAccess.allowed(db, Service.schema(db, "incident"), "state")) return receipt;
-        if (Boolean.TRUE.equals(receipt.get("comments_allowed"))) {
+        if (Boolean.TRUE.equals(receipt.get("can_reply"))) {
             var waiting = db.one("SELECT attempts,max_attempts,next_at FROM os_caller_request WHERE incident_id=? AND answered=0 AND problem=''",id);
             if (waiting != null) {
                 waiting.put("next_check",display(waiting.remove("next_at")));

@@ -69,9 +69,9 @@ class ProbeTest(unittest.TestCase):
             with self.assertRaises(ValueError): self.command("--every-minutes","1")
 
     def test_recurring_probe_recovers_from_failed_publication_and_aligns_boundaries(self):
-        with patch.object(probe,"report",side_effect=[OSError("unavailable"),None]) as report, patch.object(probe.time,"time",return_value=244), patch.object(probe.time,"sleep",side_effect=[None,KeyboardInterrupt]) as sleep, contextlib.redirect_stderr(io.StringIO()):
+        with patch.object(probe,"report",side_effect=[OSError("unavailable"),http.client.IncompleteRead(b""),None]) as report, patch.object(probe.time,"time",return_value=244), patch.object(probe.time,"sleep",side_effect=[None,None,KeyboardInterrupt]) as sleep, contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(KeyboardInterrupt): self.command("--every-minutes","2")
-            self.assertEqual(2,report.call_count)
+            self.assertEqual(3,report.call_count)
             sleep.assert_called_with(116)
 
     def test_certificate_observation_uses_the_verified_peer(self):

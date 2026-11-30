@@ -53,7 +53,7 @@ A stale revision, a duplicate name or a condition change on a duty in use return
 
 The substitute submits to the ordinary `POST /api/openservice/records/{table}/{record}/approvals/{approval}/decision` endpoint using their own credentials. The stored decision includes `approver_name`, `covered_for` and `cover_id`. A record audit entry ties the grant, principal, acting user and review together. Account security history records who created and revoked the grant. Reassignment of a single pending review remains a separate operation.
 
-Migration 108 preserves pending and decided reviews on SQLite and PostgreSQL. Existing reviews have empty coverage fields. Staff can create a window for a pending review after upgrading. The Docker run requires no new container, credential, or worker setting.
+Migration 108 preserves pending and decided reviews on SQLite and PostgreSQL. Existing reviews have empty coverage fields. The PostgreSQL restore drill verifies both empty values and all previous approval fields when upgrading a pre-108 backup. Staff can create a window for a pending review after upgrading. The Docker run requires no new container, credential, or worker setting.
 
 ## Documented scope
 

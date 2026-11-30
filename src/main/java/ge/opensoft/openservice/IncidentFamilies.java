@@ -31,8 +31,19 @@ final class IncidentFamilies {
             else parent = visible;
         }
         var hold = db.one("SELECT reason FROM os_incident_hold WHERE incident_id=?", id);
+        var definition = Service.schema(db,"incident");
+        boolean canUpdate = RecordPolicy.allows(definition,"update",db.viewerRole);
+        boolean majorIncident = major(db,id);
+        boolean coordinate = canUpdate && !majorIncident;
+        Object state = object(record.get("data")).get("state");
+        var choices = new ArrayList<>((List<?>)object(definition.get("flow")).getOrDefault(state,List.of()));
+        choices.removeIf(target -> !TypedFields.roleCanEnter(definition,target,db.viewerRole));
+        if (!FieldAccess.writable(db,definition,"state")) choices.clear();
         return map("incident",FieldAccess.serialize(db,record), "parent",parent, "children",children,
-                "major",major(db,id), "hold_reason",hold == null ? "" : hold.get("reason"));
+                "major",majorIncident, "hold_reason",hold == null ? "" : hold.get("reason"),
+                "can_update",canUpdate,
+                "can_hold",coordinate && ("3".equals(state) || choices.contains("3")),
+                "can_resolve",coordinate && !"6".equals(state) && choices.contains("6") && FieldAccess.writable(db,definition,"comments"));
     }
 
     static void command(Store.Db db, String id, String actor, Map<String,Object> input) throws SQLException {
@@ -87,8 +98,6 @@ final class IncidentFamilies {
     }
 
     static void publicMessage(Store.Db db, Map<String,Object> record, String actor, String message) throws SQLException {
-        if (!RecordCollaboration.allowed(db,"incident","comments")) throw new Failure(403,"Public comments are restricted");
-        TypedFields.writing(Service.schema(db,"incident"),map(),map("comments",message),db.viewerRole);
         Service.audit(db,record,actor,"comment",map("body",message));
     }
 

@@ -289,7 +289,15 @@ if [ "$drill_source_version" -ge 33 ]; then
 fi
 if [ "$drill_source_version" -ge 19 ]; then
     snapshot_approvals restored
-    cmp "$drill_directory/source-approvals.jsonl" "$drill_directory/restored-approvals.jsonl"
+    if [ "$drill_source_version" -lt 108 ] && [ "$drill_restored_version" -ge 108 ]; then
+        # Migration 108 adds empty attribution to existing approvals. Compare every
+        # original field and require those exact defaults in the restored rows.
+        jq -cS '. + {covered_for:"", cover_id:""}' "$drill_directory/source-approvals.jsonl" > "$drill_directory/expected-approvals.jsonl"
+        jq -cS '.' "$drill_directory/restored-approvals.jsonl" > "$drill_directory/actual-approvals.jsonl"
+        cmp "$drill_directory/expected-approvals.jsonl" "$drill_directory/actual-approvals.jsonl"
+    else
+        cmp "$drill_directory/source-approvals.jsonl" "$drill_directory/restored-approvals.jsonl"
+    fi
     api "$drill_address/api/openservice/records/incident/$drill_review_record/approvals" | jq -e '.pending_count == 1 and .result[0].current == true' >/dev/null
     curl --max-time 30 -fsS --user "RestoreReviewer:$drill_password" -X POST -H 'Content-Type: application/json' --data '{"decision":"approved","comment":"Reviewed after restore"}' \
         "$drill_address/api/openservice/records/incident/$drill_review_record/approvals/$drill_approval/decision" | jq -e '.result.status == "approved"' >/dev/null

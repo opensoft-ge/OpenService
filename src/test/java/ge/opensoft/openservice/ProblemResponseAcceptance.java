@@ -263,6 +263,87 @@ final class ProblemResponseAcceptance {
     }
   }
 
+  static void writableNotes(WorkflowSupport h) throws Exception {
+    new ProblemResponseAcceptance(h).readOnlyNotes();
+  }
+
+  /** Readable but write-restricted incident work notes withhold workaround delivery and outcomes. */
+  void readOnlyNotes() throws Exception {
+    analysis(true, "Restart the gateway");
+    send("admin", 200, "operation", "communicate", "revision", 1);
+    Map<String, Object> original;
+    try (var db = h.store.open()) {
+      original = Service.schema(db, "incident");
+    }
+    var restricted = new LinkedHashMap<>(original);
+    restricted.put(
+        "field_rules", map("work_notes", map("type", "string", "write_roles", List.of("admin"))));
+    ReferencePickerAcceptance.writeSchema(h, "incident", restricted);
+    try {
+      var desk = show("DeskAgent");
+      assertFalse(objects(desk.get("rows")).isEmpty());
+      assertEquals(false, desk.get("can_feedback"), "Read-only work notes must not offer feedback");
+      String late = h.add("incident").get("sys_id").toString();
+      attach(late);
+      long rows;
+      try (var db = h.store.open()) {
+        rows = db.count("SELECT COUNT(*) FROM os_problem_delivery") + db.count("SELECT COUNT(*) FROM os_problem_feedback");
+      }
+      for (var body :
+          List.of(
+              map("operation", "communicate", "revision", 1),
+              map(
+                  "operation", "feedback", "revision", 1, "incident_id", incident,
+                  "feedback_revision", 0, "outcome", "effective", "detail", "Recovered"))) {
+        var res = h.json("POST", api, body, auth("DeskAgent"));
+        assertEquals(403, res.statusCode(), html(res));
+        assertTrue(html(res).contains("Incident work note access required"), html(res));
+      }
+      try (var db = h.store.open()) {
+        assertEquals(
+            rows,
+            db.count("SELECT COUNT(*) FROM os_problem_delivery") + db.count("SELECT COUNT(*) FROM os_problem_feedback"));
+      }
+    } finally {
+      ReferencePickerAcceptance.writeSchema(h, "incident", original);
+    }
+  }
+
+  static void readOnlyNotesFollowup(WorkflowSupport h) throws Exception {
+    new ProblemResponseAcceptance(h).followupWithoutNoteWrite();
+  }
+
+  /** Follow-up writes no work note, so read-only note access still offers it; outcomes stay withheld. */
+  void followupWithoutNoteWrite() throws Exception {
+    analysis(true, "Restart the gateway");
+    send("admin", 200, "operation", "communicate", "revision", 1);
+    feedback("admin", 200, 1, 0, "ineffective", "Failed again");
+    String group = WorkTasksAcceptance.setup(h);
+    WorkTasksAcceptance.configure(h, incident);
+    Map<String, Object> original;
+    try (var db = h.store.open()) {
+      original = Service.schema(db, "incident");
+    }
+    var restricted = new LinkedHashMap<>(original);
+    restricted.put(
+        "field_rules", map("work_notes", map("type", "string", "write_roles", List.of("admin"))));
+    ReferencePickerAcceptance.writeSchema(h, "incident", restricted);
+    try {
+      var desk = show("DeskAgent");
+      assertEquals("ineffective", row(desk, incident).get("status"));
+      assertEquals(true, desk.get("can_read_tasks"));
+      String page = html(h.get("/record/problem/" + problem + "/response", auth("DeskAgent")));
+      assertTrue(
+          page.contains("Assign follow-up task"),
+          "Read-only work notes must still offer the follow-up form the API accepts");
+      assertFalse(page.contains("Record outcome"), "Read-only work notes must withhold outcomes");
+      feedback("DeskAgent", 403, 1, 1, "effective", "Recovered");
+      assertNotNull(row(follow(200, 1, group), incident).get("followup_task"));
+    } finally {
+      ReferencePickerAcceptance.writeSchema(h, "incident", original);
+    }
+  }
+
   static void knowledge(WorkflowSupport h) throws Exception {
     new ProblemResponseAcceptance(h).article();
   }

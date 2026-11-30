@@ -52,10 +52,25 @@ final class RecordAccess {
                 + " m.user_id=?)))) AND " + CustomerCases.filter(db,recordId,parameters)+" AND "+EmployeeCases.filter(db,recordId,parameters)+" AND "+EmployeeOnboarding.filter(db,recordId,parameters)+" AND "+SecurityIncidents.filter(db,recordId,parameters)+" AND "+VulnerabilityResponse.filter(db,recordId,parameters)+" AND "+ProjectDelivery.filter(recordId);
     }
 
-    static String journalFilter(Store.Db db) {
-        return Set.of("reader", "requester").contains(Objects.toString(db.viewerRole, ""))
-                ? "action<>'note'"
-                : "1=1";
+    static String journalFilter(Store.Db db, List<Object> parameters) throws SQLException {
+        if ("admin".equals(db.viewerRole)) return "1=1";
+        var comments = new ArrayList<String>();
+        var notes = new ArrayList<String>();
+        for (var row : db.all("SELECT name,definition FROM os_schema")) {
+            var schema = object(row.get("definition"));
+            String table = row.get("name").toString();
+            if (FieldAccess.allowed(db,schema,"comments")) comments.add(table);
+            if ("agent".equals(db.viewerRole) && FieldAccess.allowed(db,schema,"work_notes")) notes.add(table);
+        }
+        parameters.addAll(comments);
+        parameters.addAll(notes);
+        return "(action NOT IN ('comment','note') OR (action='comment' AND " + journalTable(comments.size())
+                + ") OR (action='note' AND " + journalTable(notes.size()) + "))";
+    }
+
+    private static String journalTable(int count) {
+        return "EXISTS (SELECT 1 FROM os_record jr WHERE jr.sys_id=os_event.record_id AND jr.\"table\" IN (''"
+                + ",?".repeat(count) + "))";
     }
 
     static Map<String, Object> status(Store.Db db, String id) throws SQLException {

@@ -30,7 +30,7 @@
       </form>
       <th:block th:if="${desk.can_read_tasks and (row.status=='ineffective' or row.followup_task!=null)}">
         <a th:href="@{/record/incident/{id}/work-tasks(id=${row.incident.sys_id})}">Open incident work tasks</a>
-        <form class="record-form" th:if="${row.followup_task==null and desk.can_feedback}" method="post">
+        <form class="record-form" th:if="${row.followup_task==null and desk.can_followup}" method="post">
           <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="operation" value="followup">
           <input type="hidden" name="revision" th:value="${desk.analysis.revision}"><input type="hidden" name="incident_id" th:value="${row.incident.sys_id}">
           <input type="hidden" name="feedback_revision" th:value="${row.feedback_revision}">

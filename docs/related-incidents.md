@@ -21,11 +21,11 @@ An agent can manage the common outage from one incident. Each employee keeps the
 
 ## API and persistence
 
-Desk agents can read or post to `/api/openservice/incidents/{id}/family`. A GET returns the incident, visible parent and children, hold reason and major-incident flag. POST actions require the current parent `sys_mod_count` as `revision`. Use `link` or `unlink` with the child `number`, `hold` with a `reason` of `caller`, `change`, `problem` or `vendor`, and `resolve` with a public `message`. Stale submissions return HTTP 409. Refresh before acting again.
+Desk agents can read or post to `/api/openservice/incidents/{id}/family`. A GET returns the incident, visible parent and children, hold reason and major-incident flag. The desk uses the returned `can_update`, `can_hold` and `can_resolve` flags to show the controls available under the current role, state transitions and journal policy. POST actions require the current parent `sys_mod_count` as `revision`. Use `link` or `unlink` with the child `number`, `hold` with a `reason` of `caller`, `change`, `problem` or `vendor`, and `resolve` with a public `message`. Stale submissions return HTTP 409. Refresh before acting again.
 
 Ordinary record updates still run native state-transition, authorization, audit and service-clock rules. A grouped hold or resolution needs its reason or public message. If an agent lacks access to a child required for the update, the transaction rolls back, including earlier incident updates and journal entries. Linking grants no additional access.
 
-The reporter can POST `accept` or `reopen` with the receipt's current `revision` and a `message` to `/api/openservice/reported-incidents/{id}`. The receipt is available only while the reporter retains access. The browser uses the same decisions and protects form submissions against cross-site requests.
+The reporter can POST `accept` or `reopen` with the receipt's current `revision` and a `message` to `/api/openservice/reported-incidents/{id}`. Intake uses the desk’s configured assignment group, including when that group is a private typed reference. Employees can respond without directory access to the group. Other reference fields retain their usual access checks. The receipt is available only while the reporter retains access. The receipt exposes each decision only when the current state, permitted transitions and write permissions allow it. Read-only reporters can still read permitted replies. The browser uses the same decisions and protects form submissions against cross-site requests.
 
 Migration 106 adds the relationship and current-hold tables to SQLite and PostgreSQL. Existing reports start without a group. Audit records retain earlier transitions and hold reasons.
 
@@ -35,7 +35,7 @@ The HTTP journey runs on SQLite and PostgreSQL. It covers simultaneous staff res
 
 A fresh local Docker image also ran against PostgreSQL 17. Two employees reported an outage, staff coordinated the hold and shared a resolution, and a duplicate submission produced no additional reply. After restarting the app container, one employee reopened their report and the other closed theirs. Each employee could access only their own receipt.
 
-The combined Java suite covers 2,105 tests including 166 Chromium journeys. JaCoCo records 23,272 of 23,272 executable lines, 18,212 of 18,212 branches and 1,764 of 1,764 methods across the application. All five changed Java production files reach each threshold individually. The browser JavaScript checks and 35 Python tests also pass.
+At commit `1f0b580`, the combined Java suite covered 2,105 tests including 166 Chromium journeys. JaCoCo records 23,272 of 23,272 executable lines, 18,212 of 18,212 branches and 1,764 of 1,764 methods across the application. All five changed Java production files reach each threshold individually. The browser JavaScript checks and 35 Python tests also pass.
 
 To repeat the focused checks in a development checkout, use the project JDK and Chromium test prerequisites and keep Docker running for PostgreSQL.
 

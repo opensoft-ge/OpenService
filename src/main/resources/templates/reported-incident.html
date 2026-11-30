@@ -13,12 +13,12 @@
 <label>Summary<input name="short_description" maxlength="200" required></label><label>What happened again?<textarea name="description" maxlength="8000" required></textarea></label><button class="button primary">Create follow-up report</button></form></section>
 <a th:if="${user.role!='requester'}" th:href="@{/record/incident/{id}(id=${report.incident_id})}">Open staff incident</a>
 <section class="panel"><h2>Public replies</h2><ol><li th:each="reply : ${report.replies}"><strong th:text="${reply.author}"></strong> <time th:text="${reply.at}"></time><p th:text="${reply.body}"></p></li></ol>
-<form method="post" class="record-form" th:if="${report.comments_allowed}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="key" th:value="${key}">
+<form method="post" class="record-form" th:if="${report.can_reply}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="key" th:value="${key}">
 <label for="reply">Message visible to the reporter and service desk</label><textarea id="reply" name="body" rows="3" maxlength="4000" required></textarea>
 <button class="button primary">Post public reply</button></form></section>
 <section class="panel" th:if="${report.can_decide}"><h2>Review the resolution</h2>
 <form method="post" class="record-form"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${report.revision}">
 <label>Your response<textarea name="message" required maxlength="4000"></textarea></label>
-<button class="button primary" name="operation" value="accept">Confirm and close my report</button>
-<button class="button secondary" name="operation" value="reopen">Reopen my report</button></form></section>
+<button class="button primary" name="operation" value="accept" th:if="${report.can_accept}">Confirm and close my report</button>
+<button class="button secondary" name="operation" value="reopen" th:if="${report.can_reopen}">Reopen my report</button></form></section>
 </main></html>

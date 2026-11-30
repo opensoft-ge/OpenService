@@ -9,20 +9,20 @@
 <a th:href="@{/record/incident/{id}/family(id=${family.parent.sys_id})}" th:text="${family.parent.number}"></a></p>
 <ul><li th:each="child : ${family.children}">
 <a th:href="@{/record/incident/{id}/family(id=${child.sys_id})}" th:text="${child.number+' '+child.getOrDefault('short_description','')}"></a>
-<form method="post"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
+<form method="post" th:if="${family.can_update}"><input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
 <input type="hidden" name="number" th:value="${child.number}"><button class="button secondary" name="operation" value="unlink" th:aria-label="${'Unlink '+child.number}">Unlink</button></form></li></ul>
-<form method="post" class="record-form" th:if="${family.parent==null and !family.major}">
+<form method="post" class="record-form" th:if="${family.can_update and family.parent==null and !family.major}">
 <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
 <label>Child incident number<input name="number" required placeholder="INC0000001"></label><button class="button" name="operation" value="link">Link incident</button></form></section>
 <section class="panel" th:unless="${family.major}"><h2>Coordinate incident response</h2>
 <p th:if="${family.hold_reason!=''}" th:text="${'Waiting for: '+family.hold_reason}"></p>
-<form method="post" class="record-form" th:if="${family.incident.get('state')=='2' or family.incident.get('state')=='3'}">
+<form method="post" class="record-form" th:if="${family.can_hold}">
 <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
 <label>Waiting for<select name="reason"><option value="change">Change</option><option value="problem">Problem</option><option value="vendor">Vendor</option><option value="caller">Caller (this report only)</option></select></label>
 <button class="button secondary" name="operation" value="hold">Put on hold</button></form>
-<form method="post" class="record-form" th:if="${family.incident.get('state')=='2' or family.incident.get('state')=='3'}">
+<form method="post" class="record-form" th:if="${family.can_resolve}">
 <input type="hidden" name="csrf" th:value="${csrf}"><input type="hidden" name="revision" th:value="${family.incident.sys_mod_count}">
 <label>Resolution visible to affected reporters<textarea name="message" required maxlength="4000"></textarea></label>
 <button class="button primary" name="operation" value="resolve">Resolve and share update</button></form>
-<p th:if="${family.incident.get('state')=='1'}">Start work on the incident to put it on hold or resolve it.</p></section>
+<p th:if="${family.can_update and family.incident.get('state')=='1' and !family.can_hold and !family.can_resolve}">Start work on the incident to put it on hold or resolve it.</p></section>
 </main></html>

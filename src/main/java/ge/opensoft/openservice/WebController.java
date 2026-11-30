@@ -3031,7 +3031,7 @@ public class WebController {
             var item = Service.record(c.db, comments.group(1), comments.group(2));
             if (method.equals("POST"))
                 return json(map("result", Comments.add(c.db, item, body(c), c.name())), 201);
-            return json(map("result", Comments.list(c.db, comments.group(2))), 200);
+            return json(map("result", Comments.list(c.db, item)), 200);
         }
         Matcher analytics =
                 Pattern.compile("/(api/openservice/analytics|analytics)/([^/]+)").matcher(path);
@@ -3565,7 +3565,7 @@ public class WebController {
                             "SELECT * FROM os_event WHERE "
                                     + RecordAccess.filter(c.db, "os_event.record_id", parameters)
                                     + " AND "
-                                    + RecordAccess.journalFilter(c.db)
+                                    + RecordAccess.journalFilter(c.db,parameters)
                                     + " ORDER BY seq DESC LIMIT 200",
                             parameters.toArray());
             var safeEvents = new ArrayList<Map<String, Object>>();
@@ -3718,6 +3718,7 @@ public class WebController {
                 String note = c.parameter("body", "").strip();
                 if (note.isEmpty() || note.codePointCount(0, note.length()) > 65536)
                     throw new Failure(400, "Enter a note of 1–65536 characters");
+                RecordPolicy.require(definition, "update", c.role());
                 Service.audit(c.db, item, c.name(), "note", map("body", note));
             } else {
                 var file =
@@ -3761,7 +3762,7 @@ public class WebController {
             c.session.setAttribute("flash", "Record saved. Everything is up to date.");
             return redirect("/record/" + table + "/" + item.get("sys_id"));
         }
-        definition = FieldAccess.schema(c.db, definition);
+        var visibleDefinition = FieldAccess.schema(c.db, definition);
         var data = item == null ? map() : FieldAccess.serialize(c.db, item);
         var states = object(definition.get("states"));
         String state =
@@ -3784,7 +3785,9 @@ public class WebController {
                         "table",
                         table,
                         "definition",
-                        definition,
+                        visibleDefinition,
+                        "canComment",FieldAccess.writable(c.db,definition,"comments"),
+                        "canNote",FieldAccess.writable(c.db,definition,"work_notes") && RecordPolicy.allows(definition,"update",c.role()),
                         "employeeReport",item!=null && table.equals("incident") && Set.of("admin","agent").contains(c.role()) && c.db.count("SELECT COUNT(*) FROM os_reported_incident WHERE incident_id=?",id)>0,
                         "submittedAnswers",item!=null && table.equals("sc_request") && FieldAccess.allowed(c.db,Service.schema(c.db,table),"description")?CatalogueQuestions.answers(c.db,id):List.of(),
                         "customerIntake",item!=null && table.equals("customer_case") && FieldAccess.allowed(c.db,Service.schema(c.db,table),"description")?CustomerCases.snapshot(c.db,id):null,
@@ -3795,7 +3798,7 @@ public class WebController {
                                 && RecordPolicy.allows(
                                         definition, item == null ? "create" : "update", c.role()),
                         "fieldRules",
-                        TypedFields.rules(definition),
+                        TypedFields.rules(visibleDefinition),
                         "emptyRule",
                         map(),
                         "item",
@@ -3817,11 +3820,7 @@ public class WebController {
                         "events",
                         item == null
                                 ? List.of()
-                                : c.db.all(
-                                        "SELECT * FROM os_event WHERE record_id=? AND "
-                                                + RecordAccess.journalFilter(c.db)
-                                                + " ORDER BY seq DESC",
-                                        id),
+                                : Comments.history(c.db,definition,id),
                         "attachments",
                         item == null
                                 ? List.of()

@@ -7,6 +7,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from pathlib import Path
+from xml.etree import ElementTree
 import runpy
 import secrets
 import socket
@@ -138,6 +139,11 @@ def exercise(jar, work):
 
 
 if __name__ == "__main__":
-    jar = next((ROOT / "target").glob("openservice-*.jar"))
+    project = ElementTree.parse(ROOT / "pom.xml").getroot()
+    artifact = project.findtext("{*}artifactId")
+    version = project.findtext("{*}version")
+    jar = ROOT / "target" / f"{artifact}-{version}.jar"
+    if not jar.is_file():
+        raise SystemExit(f"Package the current project first. Expected {jar}")
     with tempfile.TemporaryDirectory() as directory:
         exercise(jar, Path(directory))

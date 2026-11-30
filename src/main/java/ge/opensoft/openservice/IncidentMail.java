@@ -72,14 +72,21 @@ final class IncidentMail {
             var receipt = EmployeeIncidents.detail(db, id);
             boolean question = mail.get("kind").equals("question");
             if (question ? db.count("SELECT COUNT(*) FROM os_caller_request WHERE incident_id=? AND reporter=? AND answered=0", id, db.viewerId) == 0
+                            || !Boolean.TRUE.equals(receipt.get("can_reply"))
                     : !Boolean.TRUE.equals(receipt.get("can_decide"))) return null;
             // Only the newest public entry, and only when the desk wrote it; an older desk message would be stale.
             var replies = objects(receipt.get("replies"));
             var last = replies.isEmpty() ? null : replies.getLast();
             String body = last == null || user.get("name").equals(last.get("author")) ? "" : last.get("body").toString();
-            return map("type", "incident", "kind", mail.get("kind"), "mail_id", mail.get("mail_id"), "email", user.get("email"),
+            var payload = map("type", "incident", "kind", mail.get("kind"), "mail_id", mail.get("mail_id"), "email", user.get("email"),
                     "number", receipt.get("number"), "body", body, "path", "/reported-incidents/" + id,
                     "reply_to", box.get("address"), "mailbox_id", box.get("mailbox_id"));
+            // The offered decisions are content: a change before transport cancels the message.
+            if (!question) {
+                payload.put("can_accept", receipt.get("can_accept"));
+                payload.put("can_reopen", receipt.get("can_reopen"));
+            }
+            return payload;
         } catch (Failure hidden) {
             return null;
         } finally {
@@ -117,7 +124,13 @@ final class IncidentMail {
         var current = content(db, mail);
         if (current == null) return false;
         current.put("thread_id", mail.get("thread_id"));
-        return current.equals(payload);
+        // Resolution jobs queued before the decision keys existed offered both decisions.
+        var expected = new HashMap<>(payload);
+        if (!"question".equals(payload.get("kind"))) {
+            expected.putIfAbsent("can_accept", true);
+            expected.putIfAbsent("can_reopen", true);
+        }
+        return current.equals(expected);
     }
 
     static String subject(Map<String, Object> payload) {
@@ -131,7 +144,8 @@ final class IncidentMail {
                 ? "The service desk needs information:\n\n" + payload.get("body") + "\n\nReply to this email to answer, or open your report:\n" + link
                 : "The service desk resolved your report.\n\n"
                         + (payload.get("body").equals("") ? "" : "Latest public update:\n" + payload.get("body") + "\n\n")
-                        + "If the problem continues, reply with \"Please reopen\" in the subject. To accept the resolution, open your report:\n" + link;
+                        + (!Boolean.FALSE.equals(payload.get("can_reopen")) ? "If the problem continues, reply with \"Please reopen\" in the subject. " : "")
+                        + (!Boolean.FALSE.equals(payload.get("can_accept")) ? "To accept the resolution, open your report:\n" : "Open your report:\n") + link;
     }
 
     /** Apply a verified reply as the reporting employee, using the same operations as the portal. */

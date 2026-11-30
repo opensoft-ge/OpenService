@@ -112,7 +112,7 @@ def main():
     while True:
         try:
             report(config)
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, http.client.HTTPException, ValueError, KeyError) as exc:
             print(f"Observation was not recorded: {exc}", file=sys.stderr, flush=True)
         # Align both locations to the same UTC interval and skip elapsed windows.
         time.sleep(interval - time.time() % interval)
@@ -121,5 +121,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, http.client.HTTPException, ValueError, KeyError) as exc:
         sys.exit(f"Probe failed: {exc}")

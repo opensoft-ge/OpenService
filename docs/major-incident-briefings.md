@@ -5,7 +5,7 @@ A commander can schedule an update for the network desk and a separate update fo
 ## Run a briefing
 
 1. Open **Major incidents**, choose a declared outage, and go to **Stakeholder briefings**. The incident commander or an administrator with incident update permission can manage the schedule.
-2. Enter a title, up to 20 distinct staff usernames, and the minutes until the first update is due. Use a repeat interval of zero for a single update. The workbench shows the due time in UTC.
+2. Enter a title, up to 20 distinct staff usernames, and the minutes until the first update is due. Use a repeat interval of zero for a single update. The workbench shows the due time in UTC. The API marks a schedule due only while it is active.
 3. Set `WORK_ENABLED=true` in the installation's private Compose `.env` and recreate the app to enable reminders. At the deadline the background worker sends the current commander one generic inbox reminder. The workbench also shows the deadline when the worker is offline. A restarted worker catches up. A command handoff redirects outstanding reminders.
 4. Compose the update and choose **Send briefing**. The workbench records each recipient as delivered, disabled, or unavailable. Delivered means the recipient has an OpenService inbox notice. Opening the message is a separate user action. Open **Notifications → Review related work** as that person to read the briefing.
 5. To reach people outside the inbox, select **Also email each update to recipients with a verified address** when scheduling. See [Email a briefing](#email-a-briefing).
@@ -35,7 +35,7 @@ For a failed, cancelled or not-sent email whose inbox notice was delivered, choo
 
 ## HTTP and operator checks
 
-Use the existing `GET` and `POST /api/openservice/incidents/{id}/major` endpoints. Commands require the current `revision` and `record_revision` from the workbench response. A stale command returns HTTP 409. The briefing, delivery outcomes, notices, and next schedule commit in the same transaction.
+Use the existing `GET` and `POST /api/openservice/incidents/{id}/major` endpoints. For each POST, take `revision` from `result.major.revision` in the latest GET and convert `result.incident.sys_mod_count` to an integer for `record_revision`. Send both as JSON numbers. For example, a GET with major revision `2` and incident modification count `"3"` supplies `"revision": 2, "record_revision": 3` for the next command. A stale command returns HTTP 409. The briefing, delivery outcomes, notices, and next schedule commit in the same transaction.
 
 | Operation | Additional fields | Result |
 | --- | --- | --- |

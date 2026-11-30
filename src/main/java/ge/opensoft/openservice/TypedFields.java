@@ -32,6 +32,11 @@ final class TypedFields {
 
     static void check(Store.Db db, Map<String, Object> definition, Map<String, Object> data)
             throws SQLException {
+        check(db, definition, data, null);
+    }
+
+    static void check(Store.Db db, Map<String,Object> definition, Map<String,Object> data, String routedGroup)
+            throws SQLException {
         for (var entry : rules(definition).entrySet()) {
             String field = entry.getKey();
             var rule = object(entry.getValue());
@@ -68,12 +73,16 @@ final class TypedFields {
                                     field + " has an unsupported choice");
                     case "reference" -> {
                         var parameters = new ArrayList<Object>(List.of(rule.get("target"), value));
+                        // Intake passes the desk group and employee decisions pass the incident's existing, unchanged group,
+                        // both independently of the employee's form.
+                        // Still require a matching group record. All other references use the viewer's access.
+                        boolean deskRoute = value.equals(routedGroup) && field.equals("assignment_group")
+                                && "sys_user_group".equals(rule.get("target"));
+                        String permitted = deskRoute ? "1=1" : RecordAccess.filter(db, "os_record.sys_id", parameters);
                         require(
                                 db.one(
                                                 "SELECT sys_id FROM os_record WHERE \"table\"=? AND"
-                                                        + " sys_id=? AND "
-                                                        + RecordAccess.filter(
-                                                                db, "os_record.sys_id", parameters),
+                                                        + " sys_id=? AND " + permitted,
                                                 parameters.toArray())
                                         != null,
                                 field + " requires an accessible record in its target table");
@@ -126,26 +135,33 @@ final class TypedFields {
                     field + " is required in this state");
     }
 
+    static boolean roleCanWrite(Map<String,Object> definition, String field, String role) {
+        var rule=object(rules(definition).getOrDefault(field,map()));
+        return !rule.containsKey("write_roles") || ((List<?>)rule.get("write_roles")).contains(role);
+    }
+
     static void writing(
             Map<String, Object> definition,
             Map<String, Object> before,
             Map<String, Object> payload,
             String role) {
         for (var field : payload.entrySet()) {
-            var rule = object(rules(definition).getOrDefault(field.getKey(), map()));
             if (!Objects.equals(field.getValue(), before.getOrDefault(field.getKey(), ""))
-                    && rule.containsKey("write_roles")
-                    && !((List<?>) rule.get("write_roles")).contains(role))
+                    && !roleCanWrite(definition, field.getKey(), role))
                 throw new Failure(403, "Your role cannot change " + field.getKey());
         }
     }
 
-    static void transition(Map<String, Object> definition, Object state, String role) {
+    static boolean roleCanEnter(Map<String, Object> definition, Object state, String role) {
         var rule =
                 object(
                         object(definition.getOrDefault("transition_rules", map()))
                                 .getOrDefault(state, map()));
-        if (rule.containsKey("roles") && !((List<?>) rule.get("roles")).contains(role))
+        return !rule.containsKey("roles") || ((List<?>)rule.get("roles")).contains(role);
+    }
+
+    static void transition(Map<String, Object> definition, Object state, String role) {
+        if (!roleCanEnter(definition,state,role))
             throw new Failure(403, "Your role cannot enter this state");
     }
 

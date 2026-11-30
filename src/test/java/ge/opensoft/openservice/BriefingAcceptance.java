@@ -64,6 +64,10 @@ final class BriefingAcceptance {
         fail(h,id,"snooze",map("briefing_id",bid,"due_minutes",0),COMMANDER,400);
         propose(h,other); accept(h,other);
         fail(h,other,"cancel",key,COMMANDER,404);
+        var dueNow=plan(send(h,other,"schedule",schedule("Immediate",RECIPIENT,0,0),COMMANDER),"Immediate");
+        assertEquals(true,dueNow.get("due"));
+        var cancelled=send(h,other,"cancel",map("briefing_id",dueNow.get("id")),COMMANDER);
+        assertEquals(false,plan(cancelled,"Immediate").get("due"));
         try(var db=h.store.open()) {
             db.update("UPDATE os_user SET active=0 WHERE name='BriefInactive'");
             db.update("UPDATE os_user SET notifications=0 WHERE name='BriefDisabled'");
@@ -102,12 +106,14 @@ final class BriefingAcceptance {
         assertEquals(404,h.get(context,auth(RECIPIENT)).statusCode());
         var last=send(h,id,"send",map("briefing_id",once.get("id"),"message","Restricted update"),"admin");
         assertEquals("completed",plan(last,"Once").get("state"));
+        assertEquals(false,plan(last,"Once").get("due"));
         assertEquals("unavailable",objects(objects(last.get("briefing_history")).getFirst().get("delivery")).getFirst().get("outcome"));
         ProblemInvestigationsAcceptance.access(h,"incident",id,"workspace","");
         assertEquals(1,objects(get(h,api(id),RECIPIENT).get("briefing_history")).size());
         send(h,id,"schedule",schedule("Ongoing",RECIPIENT,0,60),COMMANDER);
         var restored=send(h,id,"restore",map("outcome","Checkout recovered"),COMMANDER);
         assertEquals("stopped",plan(restored,"Ongoing").get("state"));
+        assertEquals(false,plan(restored,"Ongoing").get("due"));
         send(h,id,"reopen",reason(),COMMANDER);
         tick(h,Long.MAX_VALUE);
         assertEquals("stopped",plan(page(h,id),"Ongoing").get("state"));

@@ -30,6 +30,13 @@ abstract class WorkflowSupport {
     @Test void incidentEmailConcurrentQueue() throws Exception { IncidentMailAcceptance.concurrentQueue(this); }
     @Test void incidentEmailReceiptLinks() throws Exception { IncidentMailAcceptance.receiptLinks(this); }
     @Test void standardIncidentFamily() throws Exception { IncidentFamilyAcceptance.run(this); }
+    @Test void incidentHoldNeedsReadableState() throws Exception { IncidentFamilyAcceptance.heldState(this); }
+    @Test void employeeDecisionsFollowReceipt() throws Exception { EmployeeIncidentAcceptance.decisionsFollowReceipt(this); }
+    @Test void incidentEmailResolutionChoices() throws Exception { IncidentMailAcceptance.resolutionChoices(this); }
+    @Test void incidentEmailLegacyResolutionPayload() throws Exception { IncidentMailAcceptance.legacyResolution(this); }
+    @Test void incidentEmailQuestionFollowsCanReply() throws Exception { IncidentMailAcceptance.questionWithoutReply(this); }
+    @Test void incidentReceiptWaitingFollowsCanReply() throws Exception { IncidentMailAcceptance.waitingNeedsReply(this); }
+    @Test void typedDeskRouting() throws Exception { EmployeeIncidentAcceptance.typedDeskRouting(this); }
     @Test void employeeIncidentIntake() throws Exception { EmployeeIncidentAcceptance.run(this); }
     @Test void operationalGovernance() throws Exception { OperationalJourneys.governance(this); }
     @Test void operationalPortfolio() throws Exception { OperationalJourneys.portfolio(this); }
@@ -392,6 +399,8 @@ abstract class WorkflowSupport {
     @Test void changePlanningRequiresReviewedCurrentPlans() throws Exception { ChangePlanningAcceptance.run(this); }
     @Test void changePlanningPreservesAuthorityAndValidation() throws Exception { ChangePlanningAcceptance.boundaries(this); }
     @Test void problemResponseReachesLinkedDesksAndTracksRecovery() throws Exception { ProblemResponseAcceptance.delivery(this); }
+    @Test void problemResponseNeedsWritableWorkNotes() throws Exception { ProblemResponseAcceptance.writableNotes(this); }
+    @Test void problemResponseFollowupWithReadOnlyWorkNotes() throws Exception { ProblemResponseAcceptance.readOnlyNotesFollowup(this); }
     @Test void knownErrorUsesPrivateDraftAndReviewedPublication() throws Exception { ProblemResponseAcceptance.knowledge(this); }
     @Test void problemInvestigationLinksIncidentsAndSharesCurrentWorkaround() throws Exception { ProblemInvestigationsAcceptance.run(this); }
     @Test void problemInvestigationPreservesAuthorityAndBounds() throws Exception { ProblemInvestigationsAcceptance.boundaries(this); }
@@ -1202,6 +1211,9 @@ abstract class WorkflowSupport {
     void fieldWritePoliciesCoverFormsApiAndImports() throws Exception {
         FieldPolicyAcceptance.run(this);
     }
+
+    @Test void journalPermissionsAcrossSurfaces() throws Exception { CommentAcceptance.journalPermissions(this); }
+    @Test void recordNotesFollowUpdatePolicy() throws Exception { CommentAcceptance.noteNeedsRecordUpdate(this); }
 
     @Test
     void sharedCommentsKeepRecordAndRoleBoundaries() throws Exception {

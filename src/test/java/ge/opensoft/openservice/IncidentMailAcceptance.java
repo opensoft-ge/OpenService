@@ -38,6 +38,162 @@ final class IncidentMailAcceptance {
         new IncidentMailAcceptance(h).links();
     }
 
+    static void resolutionChoices(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).choices();
+    }
+
+    /** The resolution email offers only the decisions the employee's receipt offers. */
+    private void choices() throws Exception {
+        setup();
+        enable(true);
+        Map<String, Object> original;
+        try (var db = h.store.open()) {
+            original = Service.schema(db, "incident");
+        }
+        try {
+            for (String denied : List.of("2", "7")) {
+                String id = report();
+                state(id, "2");
+                var schema = new LinkedHashMap<>(original);
+                schema.put("transition_rules", map(denied, map("roles", List.of("admin"))));
+                ReferencePickerAcceptance.writeSchema(h, "incident", schema);
+                state(id, "6");
+                var page = receipt(id);
+                assertEquals(!denied.equals("2"), page.get("can_reopen"));
+                assertEquals(!denied.equals("7"), page.get("can_accept"));
+                String message = deliver();
+                assertNotNull(message);
+                String flat = message.replaceAll("=\\r?\\n", "").replaceAll("\\s+", " ");
+                assertEquals(!denied.equals("2"), flat.contains("Please reopen"), "Reopen instruction when can_reopen=" + page.get("can_reopen") + ": " + message);
+                assertEquals(!denied.equals("7"), flat.contains("To accept the resolution"), "Accept instruction when can_accept=" + page.get("can_accept") + ": " + message);
+                ReferencePickerAcceptance.writeSchema(h, "incident", original);
+            }
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
+    static void legacyResolution(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).legacy();
+    }
+
+    static void waitingNeedsReply(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).waitingPanel();
+    }
+
+    /** F9: the receipt asks for a reply only while the reporter can post one. */
+    private void waitingPanel() throws Exception {
+        setup();
+        String id = report();
+        ask(id);
+        var waiting = object(receipt(id).get("caller_response"));
+        assertEquals(true, receipt(id).get("can_reply"));
+        assertEquals(List.of("attempts", "max_attempts", "next_check"), new ArrayList<>(waiting.keySet()));
+        assertEquals(2, ((Number) waiting.get("max_attempts")).intValue());
+        assertTrue(html(h.get("/reported-incidents/" + id, auth("MailSender"))).contains("The desk needs your reply"));
+        Map<String, Object> original;
+        try (var db = h.store.open()) {
+            original = Service.schema(db, "incident");
+        }
+        var restricted = new LinkedHashMap<>(original);
+        restricted.put("field_rules", map("comments", map("type", "string", "read_roles", List.of("admin", "agent", "requester"), "write_roles", List.of("admin", "agent"))));
+        ReferencePickerAcceptance.writeSchema(h, "incident", restricted);
+        try {
+            var page = receipt(id);
+            assertEquals(true, page.get("comments_allowed"));
+            assertEquals(false, page.get("can_reply"));
+            assertNull(page.get("caller_response"), "Receipt asks for a reply although can_reply is false: " + page.get("caller_response"));
+            String view = html(h.get("/reported-incidents/" + id, auth("MailSender")));
+            assertFalse(view.contains("The desk needs your reply"), "HTML receipt asks for a reply although can_reply is false");
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
+    static void questionWithoutReply(WorkflowSupport h) throws Exception {
+        new IncidentMailAcceptance(h).noReply();
+    }
+
+    /** Queue the pending resolution and rewrite its job to the payload shape queued before can_accept/can_reopen existed. */
+    private String queueLegacy() throws Exception {
+        String job;
+        try (var db = h.store.open()) {
+            IncidentMail.queue(h.store, db, System.currentTimeMillis());
+            db.connection.commit();
+            job = db.one("SELECT job_id FROM os_incident_mail WHERE state='queued' ORDER BY created_at DESC,mail_id DESC LIMIT 1").get("job_id").toString();
+        }
+        var payload = payload(job);
+        payload.remove("can_accept");
+        payload.remove("can_reopen");
+        sql("UPDATE os_outbox SET envelope=? WHERE job_id=?", Outbox.encrypt(h.store.secret, JSON.writeValueAsString(payload)), job);
+        return job;
+    }
+
+    /** F7: a resolution job queued before the decision keys existed still delivers while the receipt offers both decisions. */
+    private void legacy() throws Exception {
+        setup();
+        enable(true);
+        String id = report();
+        state(id, "2");
+        state(id, "6");
+        assertEquals(true, receipt(id).get("can_accept"));
+        assertEquals(true, receipt(id).get("can_reopen"));
+        String job = queueLegacy();
+        String message = deliver();
+        assertNotNull(message, "A legacy resolution job must be delivered while the receipt offers both decisions; job state " + job(job).get("state"));
+        String flat = message.replaceAll("=\\r?\\n", "").replaceAll("\\s+", " ");
+        assertTrue(flat.contains("Please reopen"), message);
+        assertTrue(flat.contains("To accept the resolution"), message);
+
+        // A legacy job whose receipt now withholds a decision is still cancelled.
+        Map<String, Object> original;
+        try (var db = h.store.open()) {
+            original = Service.schema(db, "incident");
+        }
+        try {
+            String other = report();
+            state(other, "2");
+            var schema = new LinkedHashMap<>(original);
+            schema.put("transition_rules", map("2", map("roles", List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h, "incident", schema);
+            state(other, "6");
+            assertEquals(false, receipt(other).get("can_reopen"));
+            String withheld = queueLegacy();
+            assertNull(deliver());
+            assertEquals("cancelled", job(withheld).get("state"));
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
+    /** F8: a question email must not invite an email answer the employee's receipt does not allow. */
+    private void noReply() throws Exception {
+        setup();
+        enable(true);
+        String id = report();
+        // CallerInformation.ask refuses while the reporter cannot write comments, so the restriction follows the question.
+        ask(id);
+        Map<String, Object> original;
+        try (var db = h.store.open()) {
+            original = Service.schema(db, "incident");
+        }
+        var restricted = new LinkedHashMap<>(original);
+        restricted.put("field_rules", map("comments", map("type", "string", "write_roles", List.of("admin", "agent"))));
+        ReferencePickerAcceptance.writeSchema(h, "incident", restricted);
+        try {
+            assertEquals(false, receipt(id).get("can_reply"));
+            String message = deliver();
+            if (message == null) return;
+            var refused = h.json("POST", InboundMailAcceptance.api(ids[0]), mail("answer-1", thread(message), "Re: Information requested", "The west gateway"), "Bearer " + ids[1]);
+            assertEquals(403, refused.statusCode(), html(refused));
+            assertTrue(html(refused).contains("Public comments are restricted"), html(refused));
+            String flat = message.replaceAll("=\\r?\\n", "").replaceAll("\\s+", " ");
+            assertFalse(flat.contains("Reply to this email to answer"), "Question email invites a reply although can_reply is false: " + message);
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
     private void setup() throws Exception {
         ids = InboundMailAcceptance.setup(h);
         assertEquals(302, h.protectedForm("/admin/starter-desk", map("operation", "install"), auth("admin")).statusCode());

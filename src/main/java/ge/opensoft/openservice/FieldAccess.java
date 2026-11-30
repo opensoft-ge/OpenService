@@ -16,6 +16,10 @@ final class FieldAccess {
                 || ((List<?>) rule.get("read_roles")).contains(db.viewerRole);
     }
 
+    static boolean writable(Store.Db db, Map<String,Object> definition, String field) {
+        return allowed(db,definition,field) && TypedFields.roleCanWrite(definition,field,db.viewerRole);
+    }
+
     static Map<String, Object> visible(
             Store.Db db, Map<String, Object> definition, Map<String, Object> data) {
         var result = new LinkedHashMap<>(data);

@@ -26,8 +26,7 @@ final class EmployeeIncidents {
         if(desk==null) throw new Failure(409,"An administrator must configure the service desk");
         String group=desk.get("group_id").toString();
         CatalogueRouting.group(db,group);
-        var record=Service.create(db,"incident",map("short_description",summary,"description",details,
-                "assignment_group",group),actor);
+        var record=Service.create(db,"incident",map("short_description",summary,"description",details),actor,group);
         String id=record.get("sys_id").toString();
         db.update("INSERT INTO os_reported_incident(incident_id,reporter,submission_key,summary,details) VALUES(?,?,?,?,?)",
                 id,db.viewerId,key,summary,details);
@@ -62,25 +61,34 @@ final class EmployeeIncidents {
         var publicReplies=new ArrayList<Map<String,Object>>();
         for(var reply:replies)
             publicReplies.add(map("at",reply.get("created"),"author",reply.get("actor"),"body",object(reply.get("detail")).get("body")));
+        boolean requester = "requester".equals(db.viewerRole);
+        boolean mayUpdate = RecordPolicy.allows(definition,"update",db.viewerRole);
+        boolean canReply = FieldAccess.writable(db,definition,"comments") && (requester || mayUpdate);
+        boolean review = requester && mayUpdate && canReply && FieldAccess.writable(db,definition,"state")
+                && "6".equals(data.get("state")) && !IncidentFamilies.major(db,id);
+        var next = (List<?>)object(definition.get("flow")).getOrDefault("6",List.of());
+        boolean accept = review && next.contains("7") && TypedFields.roleCanEnter(definition,"7",db.viewerRole);
+        boolean reopen = review && next.contains("2") && TypedFields.roleCanEnter(definition,"2",db.viewerRole);
         return map("incident_id",id,"number",data.get("number"),"summary",FieldAccess.allowed(db,definition,"short_description") ? receipt.get("summary") : "Reported problem",
                 "details",FieldAccess.allowed(db,definition,"description") ? receipt.get("details") : "","status",FieldAccess.allowed(db,definition,"state")
                         ? states.getOrDefault(data.get("state"),"Unavailable") : "Unavailable",
-                "replies",publicReplies,"comments_allowed",comments,"revision",receipt.get("revision"),
-                "can_decide", "requester".equals(db.viewerRole) && comments
-                        && FieldAccess.allowed(db,definition,"state") && "6".equals(data.get("state"))
-                        && !IncidentFamilies.major(db,id) && RecordPolicy.allows(definition,"update",db.viewerRole));
+                "replies",publicReplies,"comments_allowed",comments,"can_reply",canReply,"revision",receipt.get("revision"),
+                "can_decide",accept || reopen,"can_accept",accept,"can_reopen",reopen);
     }
 
     static void decide(Store.Db db, String id, String actor, Map<String,Object> input) throws SQLException {
         var receipt = detail(db,id);
         if (!Boolean.TRUE.equals(receipt.get("can_decide"))) throw new Failure(409,"A current resolved employee report is required");
         requireDecisionFields(input);
+        String operation = input.get("operation").toString();
+        if (!Boolean.TRUE.equals(receipt.get("can_"+operation))) throw new Failure(409,"A current resolved employee report is required");
         String reason = WorkJobs.text(input.get("message"),4000);
         // The receipt check above includes current ownership, table, field and inherited access.
         // Keep the actual requester's role when validating the native transition and writing its audit.
         var record = db.one("SELECT * FROM os_record WHERE sys_id=?",id);
-        String state = input.get("operation").equals("accept") ? "7" : "2";
-        Service.update(db,"incident",record,map("state",state),actor,db.viewerRole,Objects.toString(input.get("revision")));
+        String state = operation.equals("accept") ? "7" : "2";
+        Service.update(db,"incident",record,map("state",state),actor,db.viewerRole,Objects.toString(input.get("revision")),null,
+                Objects.toString(object(record.get("data")).get("assignment_group"),null));
         IncidentFamilies.publicMessage(db,record,actor,reason);
     }
 
@@ -91,8 +99,7 @@ final class EmployeeIncidents {
 
     static void reply(Store.Db db,String id,String actor,Map<String,Object> input) throws SQLException {
         var page=detail(db,id);
-        if(!Boolean.TRUE.equals(page.get("comments_allowed"))) throw new Failure(403,"Public comments are restricted");
-        if(!"requester".equals(db.viewerRole)) RecordPolicy.require(Service.schema(db,"incident"),"update",db.viewerRole);
+        if(!Boolean.TRUE.equals(page.get("can_reply"))) throw new Failure(403,"Public comments are restricted");
         TypedFields.require(input.keySet().equals(Set.of("body","key")),"Supply a public reply and submission key");
         String body=WorkJobs.text(input.get("body"),4000);
         String key=JourneyForms.id(input,"key");

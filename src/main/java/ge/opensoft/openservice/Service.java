@@ -105,6 +105,10 @@ public final class Service {
     }
 
     static Map<String,Object> creationData(Store.Db db,Map<String,Object> definition,Object body) throws SQLException {
+        return creationData(db,definition,body,null);
+    }
+
+    private static Map<String,Object> creationData(Store.Db db,Map<String,Object> definition,Object body,String routedGroup) throws SQLException {
         RecordPolicy.read(db,definition);
         RecordPolicy.require(definition, "create", db.viewerRole);
         var payload = object(body);
@@ -121,16 +125,21 @@ public final class Service {
             throw new Failure(400, "Create in the initial state, then use a transition");
         TypedFields.writing(definition, data, payload, db.viewerRole);
         data.putAll(payload);
+        if (routedGroup != null) data.put("assignment_group",routedGroup);
         TypedFields.transition(definition, data.getOrDefault("state", ""), db.viewerRole);
-        TypedFields.check(db, definition, data);
+        TypedFields.check(db, definition, data, routedGroup);
         ApprovalGate.creation(definition,data);
         return data;
     }
 
     public static Map<String, Object> create(Store.Db db, String table, Object body, String actor)
             throws SQLException {
+        return create(db,table,body,actor,null);
+    }
+
+    static Map<String,Object> create(Store.Db db,String table,Object body,String actor,String routedGroup) throws SQLException {
         var definition = schema(db, table);
-        var data = creationData(db, definition, body);
+        var data = creationData(db, definition, body,routedGroup);
         String now = now();
         var item =
                 map(
@@ -237,6 +246,11 @@ public final class Service {
     public static long audit(
             Store.Db db, Map<String, Object> item, String actor, String action, Object detail)
             throws SQLException {
+        if (db.viewerId != null && Set.of("comment","note").contains(action)) {
+            String field = action.equals("note") ? "work_notes" : "comments";
+            if (!FieldAccess.writable(db,schema(db,item.get("table").toString()),field))
+                throw new Failure(403,"This journal is read-only or unavailable");
+        }
         long sequence;
         try(var query=db.statement("INSERT INTO os_event(record_id,actor,action,created,detail) VALUES(?,?,?, ?,"+db.jsonParameter()+")",item.get("sys_id"),actor,action,now(),JSON.writeValueAsString(detail))) {
             query.executeUpdate();
@@ -262,6 +276,12 @@ public final class Service {
 
     static Map<String,Object> update(Store.Db db, String table, Map<String,Object> item, Object body,
                                      String actor, String role, String revision, String incidentExplanation)
+            throws SQLException {
+        return update(db,table,item,body,actor,role,revision,incidentExplanation,null);
+    }
+
+    static Map<String,Object> update(Store.Db db, String table, Map<String,Object> item,Object body,
+                                     String actor,String role,String revision,String incidentExplanation,String routedGroup)
             throws SQLException {
         var definition = schema(db, table);
         RecordPolicy.read(db,definition);
@@ -299,7 +319,7 @@ public final class Service {
         TypedFields.writing(definition, data, payload, role);
         var proposed = new LinkedHashMap<>(data);
         proposed.putAll(payload);
-        TypedFields.check(db, definition, proposed);
+        TypedFields.check(db, definition, proposed,routedGroup);
         var before = serialize(item);
         data.putAll(payload);
         item.putAll(

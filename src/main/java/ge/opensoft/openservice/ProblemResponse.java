@@ -107,6 +107,8 @@ final class ProblemResponse {
         RecordPolicy.allows(Service.schema(db, "sys_user_group"), "read", db.viewerRole)
             ? Service.page(db, "sys_user_group", Map.of("sysparm_limit", "100"), "").rows()
             : List.of();
+    // Delivery and outcomes write work notes; follow-up does not, so it needs only read access.
+    boolean canFollowup = notes && RecordPolicy.allows(schema, "update", db.viewerRole);
     return map(
         "groups",
         groups,
@@ -131,8 +133,10 @@ final class ProblemResponse {
                     + " ORDER BY edition DESC LIMIT 25",
                 problem)
             : List.of(),
+        "can_followup",
+        canFollowup,
         "can_feedback",
-        notes && RecordPolicy.allows(schema, "update", db.viewerRole));
+        canFollowup && FieldAccess.writable(db, schema, "work_notes"));
   }
 
   private static Map<String, Object> latest(
@@ -195,7 +199,7 @@ final class ProblemResponse {
     var schema = Service.schema(db, "incident");
     RecordPolicy.require(schema, "read", db.viewerRole);
     RecordPolicy.require(schema, "update", db.viewerRole);
-    requireNotes(db);
+    requireWritableNotes(db);
     var incidents = objects(ProblemInvestigations.problem(db, problem).get("incidents"));
     String actor = Service.account(db, db.viewerId).get("name").toString();
     if (!incidents.isEmpty())
@@ -236,12 +240,19 @@ final class ProblemResponse {
       throw new Failure(403, "Incident work note access required");
   }
 
+  /** Delivery and outcomes record incident work notes, so they also need note write access. */
+  private static void requireWritableNotes(Store.Db db) throws SQLException {
+    requireNotes(db);
+    if (!FieldAccess.writable(db, Service.schema(db, "incident"), "work_notes"))
+      throw new Failure(403, "Incident work note access required");
+  }
+
   private static void feedback(
       Store.Db db, String problem, Object edition, Map<String, Object> body) throws SQLException {
     String id = JourneyForms.id(body, "incident_id");
     var incident = Service.readRecord(db, "incident", id);
     RecordPolicy.require(Service.schema(db, "incident"), "update", db.viewerRole);
-    requireNotes(db);
+    requireWritableNotes(db);
     require(
         db.count(
                 "SELECT COUNT(*) FROM os_problem_delivery d JOIN os_problem_link l ON"

@@ -16,6 +16,29 @@ final class IncidentFamilyAcceptance {
 
     private IncidentFamilyAcceptance(WorkflowSupport h){this.h=h;}
     static void run(WorkflowSupport h) throws Exception {new IncidentFamilyAcceptance(h).journey();}
+    static void heldState(WorkflowSupport h) throws Exception {new IncidentFamilyAcceptance(h).hiddenHeldState();}
+
+    /** An incident already on hold offers a hold change only when the viewer can read its state. */
+    private void hiddenHeldState() throws Exception {
+        h.account("FamilyAgent","agent");
+        String held=h.add("incident").get("sys_id").toString();
+        patch(held,"2",200);patch(held,"3",200);
+        Map<String,Object> schema;try(var db=h.store.open()){schema=Service.schema(db,"incident");}
+        var narrow=new LinkedHashMap<>(schema);
+        try {
+            narrow.put("field_rules",map("state",map("type","string","read_roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            assertEquals(403,h.json("POST",family(held),input(held,"hold","reason","vendor"),agent).statusCode());
+            var hidden=h.get(family(held),agent);
+            assertTrue(hidden.statusCode()==403 || Boolean.FALSE.equals(result(hidden,200).get("can_hold")),"Hidden state must not offer hold: "+html(hidden));
+            narrow.put("field_rules",map("state",map("type","string","write_roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            assertEquals(true,result(h.get(family(held),agent),200).get("can_hold"));
+            var accepted=h.json("POST",family(held),input(held,"hold","reason","vendor"),agent);
+            assertEquals(200,accepted.statusCode(),html(accepted));
+            assertEquals("vendor",hold(held));
+        } finally {ReferencePickerAcceptance.writeSchema(h,"incident",schema);}
+    }
 
     private static Map<String,Object> result(HttpResponse<byte[]> response,int expected){
         assertEquals(expected,response.statusCode(),html(response));return object(parsed(response).get("result"));
@@ -120,7 +143,11 @@ final class IncidentFamilyAcceptance {
         patch(child,"2",200);candidate(child,"propose");patch(child,"6",200);patch(other,"2",200);assertEquals("6",state(child));
         assertFalse((Boolean)result(h.get(REPORTS+"/"+child,employee),200).get("can_decide"));
         candidate(child,"reject");
-        candidate(other,"propose");patch(other,"3",200);assertEquals("6",state(child));
+        candidate(other,"propose");
+        var majorFamily=view(other);
+        assertEquals(false,majorFamily.get("can_hold"));
+        assertEquals(false,majorFamily.get("can_resolve"));
+        patch(other,"3",200);assertEquals("6",state(child));
 
         var raceRoot=report("East campus outage");
         var raceChild=report("Library outage");
@@ -160,6 +187,55 @@ final class IncidentFamilyAcceptance {
             ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
             assertEquals(403,h.json("POST",family(single),input(single,"resolve","message","Denied"),agent).statusCode());
             assertEquals("2",state(single));
+            String deskPath="/record/incident/"+single+"/family";
+            String readOnlyJournal=html(h.get(deskPath,agent));
+            assertTrue(readOnlyJournal.contains("Put on hold"));
+            assertFalse(readOnlyJournal.contains("Resolve and share update"));
+            assertTrue(html(h.get(deskPath,admin)).contains("Resolve and share update"));
+            narrow.put("field_rules",map("state",map("type","string","write_roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            String readOnlyState=html(h.get(deskPath,agent));
+            assertFalse(readOnlyState.contains("Put on hold"));
+            assertFalse(readOnlyState.contains("Resolve and share update"));
+            narrow.remove("field_rules");
+            narrow.put("transition_rules",map("6",map("roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            String limitedTransitions=html(h.get(deskPath,agent));
+            assertTrue(limitedTransitions.contains("Put on hold"));
+            assertFalse(limitedTransitions.contains("Resolve and share update"));
+            narrow.remove("transition_rules");
+            narrow.put("record_roles",map("update",List.of("admin")));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            String readOnlyDesk=html(h.get("/record/incident/"+raceId+"/family",agent));
+            assertTrue(readOnlyDesk.contains("Incident relationships"));
+            assertFalse(readOnlyDesk.contains("name=\"operation\""));
+            narrow.remove("record_roles");
+            narrow.put("field_rules",map("comments",map("type","string","write_roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            var receipt=REPORTS+"/"+child;
+            assertEquals(false,result(h.get(receipt,employee),200).get("can_reply"));
+            assertEquals(false,result(h.get(receipt,employee),200).get("can_decide"));
+            assertEquals(403,h.json("POST",receipt,map("body","Read only","key",id()),employee).statusCode());
+            narrow.remove("field_rules");
+            narrow.put("transition_rules",map("7",map("roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            var decisionsPage=result(h.get(receipt,employee),200);
+            assertEquals(false,decisionsPage.get("can_accept"));assertEquals(true,decisionsPage.get("can_reopen"));
+            assertFalse(html(h.get("/reported-incidents/"+child,employee)).contains("Confirm and close my report"));
+            narrow.put("flow",new LinkedHashMap<>(object(schema.get("flow"))));
+            object(narrow.get("flow")).put("6",List.of("7"));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            assertEquals(false,result(h.get(receipt,employee),200).get("can_decide"));
+            object(narrow.get("flow")).put("6",List.of("2"));
+            narrow.put("transition_rules",map("2",map("roles",List.of("admin"))));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            assertEquals(false,result(h.get(receipt,employee),200).get("can_decide"));
+            narrow.remove("transition_rules");narrow.put("flow",schema.get("flow"));
+            narrow.put("record_roles",map("update",List.of("admin")));
+            ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
+            assertEquals(false,result(h.get(receipt,agent),200).get("can_reply"));
+            assertEquals(true,result(h.get(receipt,employee),200).get("can_reply"));
+            narrow.remove("record_roles");
             narrow.put("field_rules",map("state",map("type","string","read_roles",List.of("admin"))));
             ReferencePickerAcceptance.writeSchema(h,"incident",narrow);
             assertFalse((Boolean)result(h.get(REPORTS+"/"+child,employee),200).get("can_decide"));

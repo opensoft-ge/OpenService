@@ -17,7 +17,7 @@ final class MajorBriefings {
         for (var row : rows) {
             long due = ((Number) row.get("due_at")).longValue();
             row.put("due_utc", Instant.ofEpochMilli(due).toString());
-            row.put("due", due <= System.currentTimeMillis());
+            row.put("due", "active".equals(row.get("state")) && due <= System.currentTimeMillis());
             row.put("recipients", recipients(db,row.get("id")));
         }
         return rows;

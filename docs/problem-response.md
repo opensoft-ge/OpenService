@@ -30,7 +30,7 @@ Use `GET /api/openservice/problem/{problem_id}/response` to obtain the current a
 | `draft` | None | Creates or retrieves the primary private known-error draft. |
 | `refresh` | None | Updates an eligible draft from the current analysis. |
 
-Migration 104 adds durable receipts and article associations. Existing investigations acquire their first delivery evidence when staff explicitly send a published workaround. The response endpoint enforces current problem, incident, work-note and article permissions. An incident desk can record feedback with incident update permission. Managing the communication or the source article linkage requires problem update permission.
+Migration 104 adds durable receipts and article associations. Existing investigations acquire their first delivery evidence when staff explicitly send a published workaround. The response endpoint enforces current problem, incident, work-note and article permissions. Delivering the workaround needs problem update permission, incident update permission and write access to incident work notes. Recording feedback needs incident update permission and write access to incident work notes. Assigning a follow-up task needs incident update permission and read access to work notes only. Managing the communication or the source article linkage requires problem update permission.
 
 ## ServiceNow comparison
 

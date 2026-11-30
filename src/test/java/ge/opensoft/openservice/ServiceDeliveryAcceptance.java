@@ -2442,6 +2442,16 @@ final class ServiceDeliveryAcceptance {
     }
 
     static void events(WorkflowSupport h) throws Exception {
+        Map<String,Object> previous;
+        try (var db=h.store.open()) { previous=Service.schema(db,"incident"); }
+        try {
+            recordEvents(h);
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h,"incident",previous);
+        }
+    }
+
+    private static void recordEvents(WorkflowSupport h) throws Exception {
         String design = decision(h, id()),
                 offering = offering(h, "Provision"),
                 group = h.add("sys_user_group").get("sys_id").toString();
