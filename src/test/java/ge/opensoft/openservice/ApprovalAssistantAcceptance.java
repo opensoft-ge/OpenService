@@ -322,6 +322,21 @@ final class ApprovalAssistantAcceptance {
             assertEquals(400, h.json("POST", path, map("operation", "preview", "question", question), auth("AssistLimits")).statusCode());
             assertEquals("requested", status(h, approval));
 
+            // A null recommendation is an invalid answer: a recorded failed turn, not a server error.
+            var nullRec = setup(h, "AssistNullRec");
+            p.answer.set(reply("Fine", null));
+            var nullTurn = objects(asked(h, nullRec[1], question, "AssistNullRec").get("turns")).getLast();
+            assertEquals("The assistant failed or returned an invalid answer. Nothing was decided.", nullTurn.get("error"));
+            assertNull(nullTurn.get("recommendation"));
+            try (var db = h.store.open()) {
+                var attempts = db.all("SELECT detail FROM os_security_event WHERE action='ai.approval_attempted' AND actor_id=?",
+                        RecordAccess.owner(db, "AssistNullRec"));
+                assertEquals(1, attempts.size());
+                var detail = object(attempts.getFirst().get("detail"));
+                assertEquals(List.of(nullRec[1], "failed"), List.of(detail.get("approval_id"), detail.get("outcome")));
+            }
+            assertEquals("requested", status(h, nullRec[1]));
+
             // A failed transport is a failed turn, not a decision.
             var second = setup(h, "AssistBudget");
             p.status.set(503);

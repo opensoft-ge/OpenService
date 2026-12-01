@@ -27,7 +27,7 @@ Only an administrator can change the manager group. Removing someone from the gr
 - An invitation is emailed only when the employee's account is active, uses a verified address, has notifications turned on and needs no password change.
 - The delivery worker rechecks the invitation just before sending. If the employee has already answered or declined, the request was reopened or deleted, or the employee can no longer see the request, the email is cancelled.
 - A failed send is retried from the delivery queue with the same invitation and link, and only one email per invitation is ever queued. Unsent jobs expire after 14 days, matching the default survey duration in ServiceNow.
-- The report shows one count per state: `Not emailed`, `pending`, `skipped` (no eligible address), `queued`, `processing`, `delivered`, `failed`, `cancelled`, or `retained` once delivery-queue retention removed the job. An administrator can retry a `failed` job from the delivery queue.
+- The report shows one count per state: `Not emailed`, `pending`, `skipped` (no eligible address, the invitation was already answered, declined or withdrawn, or the request is hidden from the recipient), `queued`, `processing`, `delivered`, `failed`, `cancelled`, or `retained` once delivery-queue retention removed the job. An administrator can retry a `failed` job from the delivery queue.
 
 ## Delivery and access
 

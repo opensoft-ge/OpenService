@@ -148,11 +148,21 @@ final class RequestSurveyManagerAcceptance {
             settings(1, "questions", Collections.nCopies(10, question("Q", "text", false))),
             settings(1, "questions", List.of("text")),
             settings(1, "questions", List.of(question("Q", "number", false))),
+            settings(1, "questions", List.of(question("Q", null, false))),
             settings(1, "questions", List.of(map("text", "Q", "type", "text", "mandatory", "yes"))),
             settings(1, "questions", List.of(question(" ", "text", false))),
             settings(1, "questions", List.of(map("text", "Q", "type", "text"))),
             map("edition", 1, "enabled", true)))
       post(REPORT, invalid, LEAD, 400);
+    // The settings form: a question row without a type is refused, not a server error.
+    result(
+        h.protectedForm(
+            "/admin/request-surveys",
+            map("edition", "1", "enabled", "true", "question", QUESTION, "probability", "100",
+                "repeat_days", "0", "q_text_0", "Q"),
+            auth(LEAD)),
+        400);
+    assertEquals(1, edition());
     var further =
         List.of(
             question("  Did the equipment arrive working?  ", "yes_no", true),
@@ -197,6 +207,15 @@ final class RequestSurveyManagerAcceptance {
       body.put("answers", answers);
       post(survey, body, OWNER, 400);
     }
+    // The employee form: a yes_no answer other than true, false or empty is refused.
+    var maybe =
+        h.protectedForm(
+            "/request-surveys/" + invitation(request),
+            map("operation", "answer", "rating", "4", "answer_0", "maybe", "answer_1", "",
+                "answer_2", ""),
+            auth(OWNER));
+    assertEquals(400, maybe.statusCode(), html(maybe));
+    assertEquals("pending", get(survey, OWNER).get("status"));
     // Leaving answers out works only when no further question is required.
     post(survey, base, OWNER, 400);
     var answer = new LinkedHashMap<String, Object>(base);
@@ -362,6 +381,15 @@ final class RequestSurveyManagerAcceptance {
               "repeat_days", "0", "email", "true");
       assertEquals(302, h.protectedForm("/admin/request-surveys", form, auth(STAFF)).statusCode());
       assertEquals(1, edition());
+      // Leaving email out of the form keeps it on; any value other than true or false is refused.
+      form.remove("email");
+      assertEquals(302, h.protectedForm("/admin/request-surveys", form, auth(STAFF)).statusCode());
+      assertEquals(1, object(get(REPORT, STAFF).get("policy")).get("email"));
+      form.put("email", "yes");
+      var vague = h.protectedForm("/admin/request-surveys", form, auth(STAFF));
+      assertEquals(400, vague.statusCode(), html(vague));
+      assertEquals(1, edition());
+      assertEquals(1, object(get(REPORT, STAFF).get("policy")).get("email"));
       sql("UPDATE os_user SET email='employee@desk.test',email_verified=1 WHERE name=?", OWNER);
       String request = complete(OWNER), survey = invitation(request);
       String unverified = invitation(complete(PEER));

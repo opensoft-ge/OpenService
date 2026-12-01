@@ -1588,7 +1588,8 @@ public class WebController {
                     form.put("edition",Service.number(Objects.toString(form.get("edition"),""),0,Integer.MAX_VALUE));
                     TypedFields.require(Set.of("true","false").contains(Objects.toString(form.get("enabled"),"")),"Choose whether to issue surveys");
                     form.put("enabled",Boolean.parseBoolean(form.get("enabled").toString()));
-                    if(form.containsKey("email"))form.put("email","true".equals(form.get("email")));
+                    // Any other email value reaches the policy as text and is refused there, as in the API.
+                    if(Set.of("true","false").contains(Objects.toString(form.get("email"),"")))form.put("email",Boolean.parseBoolean(form.get("email").toString()));
                     form.put("probability",Service.number(Objects.toString(form.get("probability"),""),1,100));
                     form.put("repeat_days",Service.number(Objects.toString(form.get("repeat_days"),""),0,365));
                     // Each further-question row is text, type and an optional required box; a blank text removes the row.
@@ -1625,7 +1626,7 @@ public class WebController {
                         var answers=new ArrayList<Object>();
                         for(int i=0;i<questions.size();i++){
                             String raw=Objects.toString(form.remove("answer_"+i),"");String type=questions.get(i).get("type").toString();
-                            answers.add(raw.isEmpty()?null:type.equals("rating")?Service.number(raw,1,5):type.equals("yes_no")?(Object)Boolean.valueOf(raw.equals("true")):raw);
+                            answers.add(raw.isEmpty()?null:type.equals("rating")?Service.number(raw,1,5):type.equals("yes_no")&&Set.of("true","false").contains(raw)?(Object)Boolean.valueOf(raw):raw);
                         }
                         form.put("answers",answers);
                     }

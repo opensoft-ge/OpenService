@@ -113,7 +113,7 @@ final class ApprovalAssistant {
         var value = object(JSON.readValue(text, Object.class));
         require(value.keySet().equals(Set.of("answer", "recommendation")), "Unexpected answer fields");
         require(value.get("answer") instanceof String s && !s.isBlank() && s.length() <= 2000, "Invalid answer");
-        require(SUGGESTIONS.contains(value.get("recommendation")), "Invalid recommendation");
+        require(value.get("recommendation") instanceof String r && SUGGESTIONS.contains(r), "Invalid recommendation");
         return value;
     }
 

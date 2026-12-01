@@ -62,7 +62,7 @@ OS-AI-APR-01 follows the approver journey in Brazil Otto for Employee Experience
 
 ## Verification on 1 December 2026
 
-- `sh scripts/verify.sh`: 35 script tests passed; `./mvnw clean verify` ran 2,246 tests with 0 failures, errors or skips, including 662 H2 and 662 PostgreSQL workflow tests and 181 Chromium journeys; JavaScript coverage at 100%.
+- `sh scripts/verify.sh`: 35 script tests passed; `./mvnw clean verify` ran 2,246 tests with 0 failures, errors or skips, including 662 SQLite and 662 PostgreSQL workflow tests and 181 Chromium journeys; JavaScript coverage at 100%.
 - Repository JaCoCo: line 25,717/25,717, branch 19,715/19,715, method 1,955/1,955, class 363/363. Touched production files at 100% line, branch and method: `ApprovalAssistant.java` (181 lines, 94 branches, 15 methods), `WebController.java`, `Migrations.java` (schema 122) and `WorkWorker.java`.
 - The three assistant acceptance tests fail on the code before this change (403 expected, 404 returned for the missing route).
 - Docker walkthrough with PostgreSQL and a stub provider: other agents got 404, an employee 403 and an anonymous caller 401; a preview made no provider call and a forged consent token was refused; a provider outage left a failed turn with the approval still requested; after an application restart the conversation and its last suggestion remained; an unconfirmed or changed decision was refused; the confirmed rejection was stored once with one decision audit event, and a repeated confirmation returned the same receipt; hiding the record turned 200 into 404; no answer text was stored in plaintext.

@@ -170,7 +170,8 @@ final class RequestSurveys {
       var question = object(item);
       require(
           question.keySet().equals(Set.of("text", "type", "mandatory"))
-              && TYPES.contains(question.get("type"))
+              && question.get("type") instanceof String type
+              && TYPES.contains(type)
               && question.get("mandatory") instanceof Boolean,
           "Give each question text, a type of rating, yes_no or text, and a mandatory flag");
       result.add(
