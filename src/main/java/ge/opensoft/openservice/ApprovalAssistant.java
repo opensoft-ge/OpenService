@@ -119,6 +119,7 @@ final class ApprovalAssistant {
 
     private static void save(Store store, Store.Db db, String approval, Map<String, Object> result,
                              Map<String, Object> saved, String state) throws Exception {
+        cleanup(db);
         long now = System.currentTimeMillis();
         String envelope = Outbox.encrypt(store.secret, JSON.writeValueAsString(saved)),
                 fields = JSON.writeValueAsString(object(result.get("fields")).keySet());

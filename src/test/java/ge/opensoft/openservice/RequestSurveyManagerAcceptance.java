@@ -262,6 +262,7 @@ final class RequestSurveyManagerAcceptance {
     assertEquals(2, rows.size());
     assertFalse(rows.toString().contains("Call before arriving"));
     assertEquals(3, objects(object(get(REPORT + "?edition=2", STAFF).get("feedback")).get("rows")).size());
+    fieldRules();
     String browser = html(h.get("/admin/request-surveys?edition=2", auth(LEAD)));
     assertTrue(browser.contains("Yes 2 · No 1"), browser);
     assertTrue(browser.contains("Mean 2.0 out of 5"), browser);
@@ -282,6 +283,57 @@ final class RequestSurveyManagerAcceptance {
     result(h.get(REPORT, auth(LEAD)), 403);
     post(REPORT, settings(6, "probability", 40), LEAD, 403);
     assertFalse(html(h.get("/requests", auth(LEAD))).contains("Request satisfaction report"));
+  }
+
+  /** The manager's answer list follows sc_request field read rules; totals and administrators do not change. */
+  private void fieldRules() throws Exception {
+    Map<String, Object> definition;
+    try (var db = h.store.open()) {
+      PlatformFoundationTest.bind(db);
+      definition = Service.schema(db, "sc_request");
+    }
+    String previous = JSON.writeValueAsString(definition);
+    var lead = get(REPORT + "?edition=2", LEAD);
+    var staff = get(REPORT + "?edition=2", STAFF);
+    var rows = objects(object(lead.get("feedback")).get("rows"));
+    assertFalse(rows.isEmpty());
+    rows.forEach(r -> assertFalse(r.get("request_number").toString().isEmpty(), r.toString()));
+    try {
+      for (String hidden : List.of("number", "state")) {
+        Map<String, Object> restricted;
+        try (var db = h.store.open()) {
+          restricted = Service.schema(db, "sc_request");
+        }
+        restricted.putIfAbsent("version", 0);
+        restricted.put(
+            "field_rules", map(hidden, map("type", "string", "read_roles", List.of("admin"))));
+        // number is a reserved identifier the configuration import refuses, so its rule is stored directly.
+        if (hidden.equals("number")) ReferencePickerAcceptance.writeSchema(h, "sc_request", restricted);
+        else FulfilmentBoundariesAcceptance.install(h, restricted);
+        var report = get(REPORT + "?edition=2", LEAD);
+        for (String total : List.of("counts", "eligible", "ratings", "mean", "questions", "email"))
+          assertEquals(lead.get(total), report.get(total), hidden + " " + total);
+        var shown = objects(object(report.get("feedback")).get("rows"));
+        if (hidden.equals("number")) {
+          var expected = new ArrayList<Map<String, Object>>();
+          for (var r : rows) {
+            var copy = new LinkedHashMap<>(r);
+            copy.put("request_number", "");
+            expected.add(copy);
+          }
+          assertEquals(expected, shown, "a hidden request number is blanked in the answer list");
+        } else assertEquals(List.of(), shown, "an unreadable request state hides the answer list");
+        assertEquals(staff, get(REPORT + "?edition=2", STAFF), hidden);
+      }
+    } finally {
+      sql("UPDATE os_schema SET definition=" + dbJson() + " WHERE name='sc_request'", previous);
+    }
+  }
+
+  private String dbJson() throws Exception {
+    try (var db = h.store.open()) {
+      return db.jsonParameter();
+    }
   }
 
   /** Whether the survey engine draws this request into the edition's sample. */

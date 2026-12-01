@@ -46,6 +46,7 @@
       <h3><a th:href="@{/record/{table}/{id}/approvals(table=${review.table},id=${review.record_id})}" th:text="|${review.number} · ${review.table}|"></a></h3>
       <p th:text="|For ${review.approver_name} · Requested by ${review.requester_name} · Proposed state ${review.target_state}|"></p>
       <p th:text="${review.reason}"></p>
+      <p><a th:href="@{/account/approvals/{id}/assistant(id=${review.approval_id})}" th:text="${'Ask the assistant about '+review.number}"></a></p>
       <form class="record-form" method="post" th:action="@{/record/{table}/{id}/approvals/{approval}/decision(table=${review.table},id=${review.record_id},approval=${review.approval_id})}">
         <input type="hidden" name="csrf" th:value="${csrf}">
         <label>Decision<select name="decision"><option value="approved">Approve</option><option value="rejected">Reject</option></select></label>

@@ -62,6 +62,8 @@ OS-AI-APR-01 follows the approver journey in Brazil Otto for Employee Experience
 
 ## Verification on 1 December 2026
 
+These counts were measured on `c4eafc5`. Later commits change them.
+
 - `sh scripts/verify.sh`: 35 script tests passed; `./mvnw clean verify` ran 2,246 tests with 0 failures, errors or skips, including 662 SQLite and 662 PostgreSQL workflow tests and 181 Chromium journeys; JavaScript coverage at 100%.
 - Repository JaCoCo: line 25,717/25,717, branch 19,715/19,715, method 1,955/1,955, class 363/363. Touched production files at 100% line, branch and method: `ApprovalAssistant.java` (181 lines, 94 branches, 15 methods), `WebController.java`, `Migrations.java` (schema 122) and `WorkWorker.java`.
 - The three assistant acceptance tests fail on the code before this change (403 expected, 404 returned for the missing route).

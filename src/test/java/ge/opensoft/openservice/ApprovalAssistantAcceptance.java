@@ -258,6 +258,10 @@ final class ApprovalAssistantAcceptance {
             String covered = ApprovalAcceptance.create(h, "/api/openservice/records/incident/" + record + "/approvals", "AssistOwner", "admin");
             assertEquals(404, h.get(api(covered), auth("AssistDeputy")).statusCode());
             ApprovalCoverageAcceptance.create(h, "AssistOwner", "AssistDeputy", "incident");
+            // The deputy's coverage page offers the assistant for each pending covered review.
+            var coverage = html(h.get("/account/approval-coverage", auth("AssistDeputy")));
+            assertTrue(coverage.contains("/record/incident/" + record + "/approvals"), coverage);
+            assertTrue(coverage.contains("href=\"" + ui(covered) + "\""), coverage);
             p.answer.set(reply("Covered request with little detail.", "approve"));
             asked(h, covered, "What is this?", "AssistDeputy");
             token = call(h, api(covered), review("approved", ""), "AssistDeputy").get("action_token");
@@ -393,6 +397,20 @@ final class ApprovalAssistantAcceptance {
                 db.connection.commit();
             }
             assertEquals("new", page(h, path, "AssistLimits").get("state"));
+
+            // Expired conversations are removed by assistant writes even without the background worker.
+            var aged = setup(h, "AssistAged");
+            asked(h, aged[1], question, "AssistAged");
+            try (var db = h.store.open()) {
+                db.update("UPDATE os_ai_approval SET updated_at=? WHERE approval_id=?",
+                        System.currentTimeMillis() - 31L * 86400000, aged[1]);
+                db.connection.commit();
+            }
+            asked(h, nullRec[1], question, "AssistNullRec");
+            try (var db = h.store.open()) {
+                assertEquals(0, db.count("SELECT COUNT(*) FROM os_ai_approval WHERE approval_id=?", aged[1]),
+                        "an expired conversation is deleted on the next assistant write");
+            }
         }
     }
 }

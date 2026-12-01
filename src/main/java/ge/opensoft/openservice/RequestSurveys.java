@@ -515,7 +515,11 @@ final class RequestSurveys {
         eligible = answered + (long) counts.get("declined") + (long) counts.get("pending");
     // Totals cover the whole edition; individual answers list only requests the viewer can open.
     var bind = new ArrayList<Object>(List.of(edition));
-    String visible = RecordAccess.filter(db, "s.request_id", bind);
+    var definition = Service.schema(db, "sc_request");
+    String visible =
+        FieldAccess.allowed(db, definition, "state")
+            ? RecordAccess.filter(db, "s.request_id", bind)
+            : "1=0";
     var feedback =
         page(
             db,
@@ -527,6 +531,8 @@ final class RequestSurveys {
                 + " ORDER BY s.decided DESC,s.survey_id",
             bind,
             offset(args));
+    if (!FieldAccess.allowed(db, definition, "number"))
+      objects(feedback.get("rows")).forEach(row -> row.put("request_number", ""));
     boolean administrator = administrator(db);
     return map(
         "policy",
