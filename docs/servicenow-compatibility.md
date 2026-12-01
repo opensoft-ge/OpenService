@@ -1,5 +1,18 @@
 # ServiceNow compatibility ledger
 
+## Sampled request surveys run by a quality team, 1 December 2026
+
+**OS-REQ-SURVEY-02, implemented** (blueprint reporting and request sections; OS-PARITY-02/07/08). Brazil Survey Management (pages updated 10 September 2026, retrieved 2026-12-01) lets survey owners define questions and trigger conditions on a table, sending to the user in a record field every time or at random with a probability. The Australia Trigger Condition form adds a repeat interval per user; no Brazil copy of that form was found.
+
+OpenService now offers, for completed service requests:
+- a delegated manager group, set only by an administrator, whose current staff members configure the survey and read results;
+- up to 9 further questions (rating 1 to 5, yes/no, written), each optional or required, in immutable editions;
+- a sampling probability, drawn deterministically per request and edition, and a repeat interval per recipient;
+- email invitations through the existing outbox, with eligibility rechecked before transport;
+- per-question totals and email states, with the answer list filtered by the manager's record access.
+
+Deliberate differences: a group instead of the survey_admin and survey_creator roles; three of the vendor's fifteen question types; one record type; no reminders, due dates, retakes, anonymity or public surveys. The deterministic draw is a local design, so a reopened request cannot be re-sampled. The vendor describes the probability only as approximate. Exact vendor serialization and the Brazil form fields remain unverified. [Operator guide](request-satisfaction.md#hand-the-survey-to-a-quality-team) · [Trigger conditions](https://www.servicenow.com/docs/r/servicenow-platform/t_CreateATriggerCondition.html) · [Survey definitions](https://www.servicenow.com/docs/r/servicenow-platform/t_ModifySurveyDefinitions.html)
+
 ## Conditional approval coverage, 30 November 2026
 
 **OS-ITSM-APR-04, implemented** (blueprint approvals section; OS-PARITY-02/08). Brazil Granular Delegation (pages updated 10 September 2026; rechecked 2026-11-30) lets a delegation administrator define rules by table and condition. Employees then choose those rules ("duties") for a dated delegate. The delegate must already have access to the records.
@@ -84,7 +97,7 @@ The watermark page returned HTTP 404 and is unverified. Brazil Patch 2 remains t
 
 ## Request satisfaction after fulfillment, 24 November 2026
 
-**OS-REQ-SURVEY-01** covers the completion trigger, requester decision and versioned scorecard for a single satisfaction rating. Administrators can trace a response to its request. The Brazil assessment also covers survey definitions, roles and suggested responses. Multi-question design, sampling, email delivery, independently delegated survey managers and AI suggestions remain open. This adds evidence within the request-management and reporting areas. The 151-product assessment was not rescored. [Desk walkthrough and scope](request-satisfaction.md)
+**OS-REQ-SURVEY-01** covers the completion trigger, requester decision and versioned scorecard for a single satisfaction rating. Administrators can trace a response to its request. The Brazil assessment also covers survey definitions, roles and suggested responses. Multi-question design, sampling, email delivery and delegated survey managers were added on 1 December 2026 (OS-REQ-SURVEY-02); AI suggestions remain open. This adds evidence within the request-management and reporting areas. The 151-product assessment was not rescored. [Desk walkthrough and scope](request-satisfaction.md)
 
 ## Business-owned catalog text, 23 November 2026
 

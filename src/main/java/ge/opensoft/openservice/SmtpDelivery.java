@@ -61,11 +61,11 @@ final class SmtpDelivery implements DeliveryWorker.Sender {
         var helper = new MimeMessageHelper(message, "UTF-8");
         helper.setFrom(from);
         helper.setTo(payload.get("email").toString());
-        boolean briefing = "briefing".equals(payload.get("type"));
-        if(briefing || "incident".equals(payload.get("type"))){
-            if(!briefing) helper.setReplyTo(payload.get("reply_to").toString());
-            helper.setSubject(briefing ? MajorBriefings.subject(payload) : IncidentMail.subject(payload));
-            helper.setText(briefing ? MajorBriefings.text(base,payload) : IncidentMail.text(base,payload));
+        boolean briefing = "briefing".equals(payload.get("type")), survey = "survey".equals(payload.get("type"));
+        if(briefing || survey || "incident".equals(payload.get("type"))){
+            if(!briefing && !survey) helper.setReplyTo(payload.get("reply_to").toString());
+            helper.setSubject(briefing ? MajorBriefings.subject(payload) : survey ? RequestSurveys.subject(payload) : IncidentMail.subject(payload));
+            helper.setText(briefing ? MajorBriefings.text(base,payload) : survey ? RequestSurveys.text(base,payload) : IncidentMail.text(base,payload));
             message.saveChanges();
             message.setHeader("Message-ID", "<" + id + "@openservice.invalid>");
             sender.send(message);

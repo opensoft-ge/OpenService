@@ -1,5 +1,33 @@
 # OpenService adoption roadmap and build order
 
+## Sampled request surveys run by a quality team, 1 December 2026
+
+**OS-REQ-SURVEY-02**, implemented (primary workstream 14, secondary 6; OS-PARITY-02/07/08). A service quality team can now run the request survey without an administrator and without a separate survey tool:
+- An administrator names a staff group as survey managers. Its current members configure the survey and read results; removing someone ends their access on their next request.
+- Up to 9 further questions follow the headline rating: rating, yes/no or written, each optional or required. Editions stay immutable, so issued invitations keep their questions.
+- A sampling probability (fixed per request and edition, so reopening cannot re-roll it) and a repeat interval per employee limit how often people are asked.
+- Invitations can also go by email to verified addresses. The worker rechecks just before sending, so answered, withdrawn, deleted or hidden invitations are cancelled. A retry reuses the same invitation and link.
+- Results show per-question totals and email states. The answer list follows the manager's record access. [Operator guide](request-satisfaction.md#hand-the-survey-to-a-quality-team)
+
+Still open:
+- **OS-REQ-SURVEY-04** (new, missing/P2, WS14): reminders and a due date for unanswered invitations (Brazil "Assessment duration", default 14 days), with expired invitations leaving the response-rate denominator explicitly. Acceptance: an invitation unanswered after its duration is marked expired, receives at most one reminder before then, and the report counts it separately.
+- **OS-REQ-SURVEY-05** (new, missing/P2, WS14): surveys for other completed work, such as resolved incidents and closed customer cases, using the same engine with a configurable table and recipient field. Acceptance: one engine issues invitations for two record types under their own record access.
+- **OS-REQ-SURVEY-03**: conversational, employee-confirmed answers remain open. This round adds no model action: questions are configuration, and the employee answers in a form.
+- Choice, Likert, number and the other vendor question types; anonymity, retakes and public surveys; the survey_admin and survey_creator role split.
+
+Selection: the last four rounds were workstreams 7, 13, 6 and 6, plus a cross-cutting permission QA round. Sampled multi-question surveys (OS-REQ-SURVEY-02, WS14) had been deferred in each of those four rounds. They remove the need for a separate survey tool and an administrator for routine quality work. Alternatives considered:
+- Native inbound message parsing (OS-DISC-INBOUND-MAIL-02, WS10).
+- Service offerings for published services (OS-ITSM-STATUS-02, WS13).
+- Assignment delegation (OS-ITSM-APR-05, WS7).
+
+Discovery checkpoint (2026-12-01):
+- Release: Brazil **Patch 2m** (20 November) with the Patch 2m W48 hotfix (25 November) remains the latest; no newer family is listed.
+- Read: Brazil Configure a trigger condition, Modify a survey definition, Survey distribution, Survey designer and Survey definitions. The Trigger Condition form and question data types pages were available only for Australia and are cited as such.
+- 404: t_ConfigureATriggerCondition, c_SurveyQuestions and the question data types short link.
+- New gaps: OS-REQ-SURVEY-04 and OS-REQ-SURVEY-05.
+
+Next research: the Brazil service offering and business service relationship pages for OS-ITSM-STATUS-02 (carried over), then Brazil survey reminder notifications for OS-REQ-SURVEY-04.
+
 ## Conditional approval coverage, 30 November 2026
 
 **OS-ITSM-APR-04**, implemented (primary workstream 7; OS-PARITY-02/08). A reviewer can now hand over only routine reviews while away:

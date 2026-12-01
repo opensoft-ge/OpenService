@@ -1578,7 +1578,7 @@ public class WebController {
             return api?json(map("result",receipt),200):view(c,"reported-incident",map("table","incident","report",receipt,"key",id()));
         }
         if(Set.of("/admin/request-surveys","/api/openservice/request-survey-report").contains(path)){
-            c.admin();method(method,"GET","POST");c.uniqueQuery();
+            method(method,"GET","POST");c.uniqueQuery();
             boolean api=path.startsWith("/api/");
             if(method.equals("POST")){
                 c.noQuery();Object input;
@@ -1587,7 +1587,17 @@ public class WebController {
                     var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");
                     form.put("edition",Service.number(Objects.toString(form.get("edition"),""),0,Integer.MAX_VALUE));
                     TypedFields.require(Set.of("true","false").contains(Objects.toString(form.get("enabled"),"")),"Choose whether to issue surveys");
-                    form.put("enabled",Boolean.parseBoolean(form.get("enabled").toString()));input=form;
+                    form.put("enabled",Boolean.parseBoolean(form.get("enabled").toString()));
+                    if(form.containsKey("email"))form.put("email","true".equals(form.get("email")));
+                    form.put("probability",Service.number(Objects.toString(form.get("probability"),""),1,100));
+                    form.put("repeat_days",Service.number(Objects.toString(form.get("repeat_days"),""),0,365));
+                    // Each further-question row is text, type and an optional required box; a blank text removes the row.
+                    var questions=new ArrayList<Map<String,Object>>();
+                    for(int i=0;form.containsKey("q_text_"+i);i++){
+                        String text=form.remove("q_text_"+i).toString().strip();Object type=form.remove("q_type_"+i);boolean mandatory=form.remove("q_mandatory_"+i)!=null;
+                        if(!text.isEmpty())questions.add(map("text",text,"type",type,"mandatory",mandatory));
+                    }
+                    form.put("questions",questions);input=form;
                 }
                 RequestSurveys.configure(c.db,input);
                 if(!api)return redirect(path);
@@ -1609,6 +1619,16 @@ public class WebController {
                 else{
                     var form=new LinkedHashMap<String,Object>(c.arguments());form.remove("csrf");
                     if(form.containsKey("rating"))form.put("rating",Service.number(form.get("rating").toString(),1,5));
+                    var questions=objects(RequestSurveys.receipt(c.db,id).get("questions"));
+                    if("answer".equals(form.get("operation"))&&!questions.isEmpty()){
+                        // An empty field skips an optional question; the survey decides which are required.
+                        var answers=new ArrayList<Object>();
+                        for(int i=0;i<questions.size();i++){
+                            String raw=Objects.toString(form.remove("answer_"+i),"");String type=questions.get(i).get("type").toString();
+                            answers.add(raw.isEmpty()?null:type.equals("rating")?Service.number(raw,1,5):type.equals("yes_no")?(Object)Boolean.valueOf(raw.equals("true")):raw);
+                        }
+                        form.put("answers",answers);
+                    }
                     input=form;
                 }
                 result=RequestSurveys.respond(c.db,id,input);
@@ -1639,7 +1659,7 @@ public class WebController {
             var rows = Service.page(c.db, "sc_request", Map.of("sysparm_limit", "100"), "").rows();
             return path.startsWith("/api/")
                     ? json(map("result", rows), 200)
-                    : view(c, "requests", map("table", "sc_request", "rows", rows,"pendingSurveys",RequestSurveys.pendingCount(c.db)));
+                    : view(c, "requests", map("table", "sc_request", "rows", rows,"pendingSurveys",RequestSurveys.pendingCount(c.db),"surveyManager",RequestSurveys.canManage(c.db)));
         }
         if (path.equals("/forgot")) {
             method(method, "GET", "POST");

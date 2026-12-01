@@ -110,6 +110,7 @@ final class EmailOnboarding {
         if(kind.equals("email.customer_reply"))return CustomerReplies.valid(db,payload);
         if(kind.equals("email.incident"))return IncidentMail.valid(db,payload);
         if(kind.equals("email.briefing"))return MajorBriefings.valid(db,payload);
+        if(kind.equals("email.survey"))return RequestSurveys.valid(db,payload);
         String path = payload.get("path").toString();
         try {
             if (kind.equals("email.enrollment")) {

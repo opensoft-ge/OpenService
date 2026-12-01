@@ -184,6 +184,36 @@ class MigrationsTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false,true})
+    void requestSurveyUpgradeKeepsSingleQuestionInvitations(boolean postgres) throws Exception {
+        var env=configuration(postgres);
+        String survey;
+        try(var db=new Store(env).open()){
+            ApprovalTest.as(db,"admin");
+            RequestSurveys.configure(db,Values.map("edition",0,"enabled",true,"question","Was delivery satisfactory?"));
+            var item=Requests.create(db,"admin",Values.map("short_description","Delivered before the upgrade"));
+            for(String state:List.of("fulfilling","complete"))Service.update(db,"sc_request",item,Values.map("state",state),"admin","admin",null);
+            survey=RequestSurveys.forRequest(db,item.get("sys_id").toString()).get("survey_id").toString();
+            db.update("DROP INDEX os_request_survey_email");
+            for(String column:List.of("questions","probability","repeat_days","email","manager_group"))db.update("ALTER TABLE os_survey_policy DROP COLUMN "+column);
+            for(String column:List.of("answers","email","job_id"))db.update("ALTER TABLE os_request_survey DROP COLUMN "+column);
+            db.update("DELETE FROM os_migration WHERE version>=121");
+            db.connection.commit();
+        }
+        try(var db=new Store(env).open()){
+            assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));
+            ApprovalTest.as(db,"admin");
+            // The earlier edition becomes a single-question, unsampled, in-app survey run by administrators.
+            var report=RequestSurveys.report(db,Map.of());
+            assertEquals(Values.map("edition",1,"enabled",1,"question","Was delivery satisfactory?","questions",List.of(),"probability",100,"repeat_days",0,"email",0,"manager_group",""),report.get("policy"));
+            assertEquals(Values.map("none",1L),new HashMap<>((Map<?,?>)report.get("email")));
+            var receipt=RequestSurveys.respond(db,survey,Values.map("operation","answer","rating",4));
+            assertEquals(List.of(List.of(),List.of()),List.of(receipt.get("questions"),receipt.get("answers")));
+            assertEquals(List.of(),RequestSurveys.report(db,Map.of()).get("questions"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false,true})
     void delegatedAuthorsUpgradeKeepsExistingCheckouts(boolean postgres) throws Exception {
         var env = configuration(postgres);
         String item;

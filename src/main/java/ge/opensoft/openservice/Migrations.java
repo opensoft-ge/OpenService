@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 120;
+    static final int VERSION = 121;
 
     private Migrations() {}
 
@@ -958,6 +958,18 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_approval_duty(duty_id VARCHAR(32) PRIMARY KEY,name VARCHAR(80) NOT NULL UNIQUE,description VARCHAR(400) NOT NULL,record_table VARCHAR(80) NOT NULL,condition_query VARCHAR(1000) NOT NULL,active INTEGER NOT NULL,revision INTEGER NOT NULL,created_by VARCHAR(32) NOT NULL,updated_at VARCHAR(40) NOT NULL)");
             addColumn(db, "os_approval_cover", "duty_id", "VARCHAR(32) NOT NULL DEFAULT ''");
             db.update("INSERT INTO os_migration(version,name) VALUES(120,?)", "conditional approval coverage duties");
+        }
+        if (version < 121) {
+            addColumn(db, "os_survey_policy", "questions", "TEXT NOT NULL DEFAULT '[]'");
+            addColumn(db, "os_survey_policy", "probability", "INTEGER NOT NULL DEFAULT 100");
+            addColumn(db, "os_survey_policy", "repeat_days", "INTEGER NOT NULL DEFAULT 0");
+            addColumn(db, "os_survey_policy", "email", "INTEGER NOT NULL DEFAULT 0");
+            addColumn(db, "os_survey_policy", "manager_group", "VARCHAR(32) NOT NULL DEFAULT ''");
+            addColumn(db, "os_request_survey", "answers", "TEXT NOT NULL DEFAULT '[]'");
+            addColumn(db, "os_request_survey", "email", "VARCHAR(12) NOT NULL DEFAULT 'none'");
+            addColumn(db, "os_request_survey", "job_id", "VARCHAR(32) NOT NULL DEFAULT ''");
+            db.update("CREATE INDEX IF NOT EXISTS os_request_survey_email ON os_request_survey(email,issued)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(121,?)", "sampled multi-question request surveys with managers and email");
         }
     }
 

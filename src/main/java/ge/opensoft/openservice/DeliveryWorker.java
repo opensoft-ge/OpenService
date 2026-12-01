@@ -50,6 +50,7 @@ final class DeliveryWorker {
             try {
                 IncidentMail.queue(store, db, now);
                 MajorBriefings.queue(store, db, now);
+                RequestSurveys.queue(store, db, now);
             } catch (Values.Failure full) {
                 // A full outbox leaves the remaining rows pending; jobs already queued must still be sent.
             }
