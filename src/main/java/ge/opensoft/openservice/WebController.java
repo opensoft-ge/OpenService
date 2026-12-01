@@ -2669,34 +2669,34 @@ public class WebController {
             boolean api = path.startsWith("/api/");
             String approval = approvalAssistant.group(1);
             Map<String, Object> result;
-            if (method.equals("GET")) {
-                if (c.db.postgres) c.db.all("SELECT pg_advisory_xact_lock(18439,4)");
-                Authentication.requireCurrent(c.db, c.user);
-                try {
+            try {
+                if (method.equals("GET")) {
+                    if (c.db.postgres) c.db.all("SELECT pg_advisory_xact_lock(18439,4)");
+                    Authentication.requireCurrent(c.db, c.user);
                     result = ApprovalAssistant.page(store, c.db, approval);
-                } catch (ApprovalAssistant.Revoked revoked) {
-                    if (api) throw revoked;
-                    // The browser page keeps the 403 but offers the delete it asks for.
-                    var refused = view(c, "error", map("errorTitle", revoked.title(),
-                            "errorDetail", revoked.getMessage(), "deletePath", path));
-                    refused.setStatus(HttpStatus.FORBIDDEN);
-                    return refused;
+                } else {
+                    Object input;
+                    if (api) input = body(c);
+                    else {
+                        var form = new LinkedHashMap<String, Object>(c.arguments());
+                        form.remove("csrf");
+                        for (String flag : List.of("allow_external", "confirm"))
+                            if (form.containsKey(flag)) form.put(flag, "true".equals(form.get(flag)));
+                        input = form;
+                    }
+                    result = ApprovalAssistant.command(store, c.db, c.user, approval, input);
+                    if (Boolean.TRUE.equals(result.get("deleted")))
+                        return api ? json(map("result", result), 200) : redirect("/account/approvals");
+                    if (!api && Set.of("ask", "decide").contains(object(input).get("operation")))
+                        return redirect("/account/approvals/" + approval + "/assistant");
                 }
-            } else {
-                Object input;
-                if (api) input = body(c);
-                else {
-                    var form = new LinkedHashMap<String, Object>(c.arguments());
-                    form.remove("csrf");
-                    for (String flag : List.of("allow_external", "confirm"))
-                        if (form.containsKey(flag)) form.put(flag, "true".equals(form.get(flag)));
-                    input = form;
-                }
-                result = ApprovalAssistant.command(store, c.db, c.user, approval, input);
-                if (Boolean.TRUE.equals(result.get("deleted")))
-                    return api ? json(map("result", result), 200) : redirect("/account/approvals");
-                if (!api && Set.of("ask", "decide").contains(object(input).get("operation")))
-                    return redirect("/account/approvals/" + approval + "/assistant");
+            } catch (ApprovalAssistant.Revoked revoked) {
+                if (api) throw revoked;
+                // The browser page keeps the 403 but offers the delete it asks for; Revoked is thrown before any write.
+                var refused = view(c, "error", map("errorTitle", revoked.title(),
+                        "errorDetail", revoked.getMessage(), "deletePath", path));
+                refused.setStatus(HttpStatus.FORBIDDEN);
+                return refused;
             }
             return api ? json(map("result", result), 200)
                     : view(c, "approval-assistant", map("table", "my-approvals", "page", result,

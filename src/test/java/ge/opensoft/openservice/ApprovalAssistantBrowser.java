@@ -67,6 +67,36 @@ final class ApprovalAssistantBrowser {
             click(page, "Delete conversation");
             assertThat(page.locator("h1")).hasText("My approvals");
             assertEquals(1, provider.calls.get());
+
+            // A conversation whose source field is revoked offers a usable delete form on the refusal page.
+            String revokedApproval;
+            try (var db = h.store.open()) {
+                String admin = PlatformFoundationTest.bind(db);
+                String revokedRecord = Service.create(db, "incident", map("short_description", "Docking station",
+                        "description", "Desk move next month."), "admin").get("sys_id").toString();
+                revokedApproval = Approvals.request(db, "incident", revokedRecord, db.one("SELECT * FROM os_user WHERE user_id=?", admin),
+                        map("expected_revision", 0, "approver", reviewer, "target_state", "2", "reason", "Desk budget sign-off"))
+                        .get("approval_id").toString();
+                db.connection.commit();
+            }
+            page.setViewportSize(1280, 800);
+            page.navigate(h.base() + ApprovalAssistantAcceptance.ui(revokedApproval));
+            page.getByLabel("Your question").fill("What is the desk move about?");
+            click(page, "Preview what will be sent");
+            page.getByLabel("Send this question and review context to the configured provider").check();
+            click(page, "Ask the assistant");
+            assertEquals(2, provider.calls.get());
+            provider.settings.put("AI_ALLOWED_FIELDS", "short_description");
+            page.navigate(h.base() + ApprovalAssistantAcceptance.ui(revokedApproval));
+            var checkbox = page.getByLabel("Delete this conversation").boundingBox();
+            var label = page.locator("main label.confirmation").boundingBox();
+            var deleteForm = page.locator("main form").boundingBox();
+            var back = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Return to workspace")).boundingBox();
+            assertTrue(checkbox.width < 40, "checkbox width " + checkbox.width);
+            assertTrue(Math.abs(checkbox.x - label.x) <= 4, "checkbox x " + checkbox.x + " label x " + label.x);
+            assertTrue(back.y - (deleteForm.y + deleteForm.height) > 0,
+                    "form bottom " + (deleteForm.y + deleteForm.height) + " link top " + back.y);
+            ReleaseBrowserAcceptance.checkAccessible(page);
         }
     }
 }

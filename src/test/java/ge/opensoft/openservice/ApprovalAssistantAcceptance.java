@@ -374,14 +374,33 @@ final class ApprovalAssistantAcceptance {
             p.settings.put("AI_ALLOWED_FIELDS", "short_description");
             String browserCsrf = h.login("AssistFields");
             var revoked = h.get(ui(third[1]), null);
+            assertEquals(403, revoked.statusCode(), html(revoked));
             assertEquals(403, h.get(api(third[1]), auth("AssistFields")).statusCode());
-            String revokedHtml = html(revoked);
-            var deleteForm = java.util.regex.Pattern.compile("<form[^>]*action=\"" + java.util.regex.Pattern.quote(ui(third[1]))
+            var deleteFormPattern = java.util.regex.Pattern.compile("<form[^>]*action=\"" + java.util.regex.Pattern.quote(ui(third[1]))
                     + "\"[^>]*>(?:(?!</form>).)*name=\"operation\" value=\"delete\"(?:(?!</form>).)*</form>",
-                    java.util.regex.Pattern.DOTALL).matcher(revokedHtml);
+                    java.util.regex.Pattern.DOTALL);
+            String revokedHtml = html(revoked);
+            var deleteForm = deleteFormPattern.matcher(revokedHtml);
             assertTrue(deleteForm.find(), "the revoked conversation page offers a delete form: " + revokedHtml);
             assertTrue(deleteForm.group().contains("name=\"confirm\" value=\"true\""), deleteForm.group());
             assertTrue(deleteForm.group().contains("name=\"csrf\""), deleteForm.group());
+            // A browser form POST that the revocation refuses offers the same delete form and writes nothing.
+            Map<String, Object> revokedRow;
+            try (var db = h.store.open()) {
+                revokedRow = db.one("SELECT envelope,source_fields,state,updated_at FROM os_ai_approval WHERE approval_id=?", third[1]);
+            }
+            var revokedPost = h.form(ui(third[1]), map("csrf", browserCsrf, "operation", "preview", "question", "x"), null);
+            assertEquals(403, revokedPost.statusCode(), html(revokedPost));
+            var postForm = deleteFormPattern.matcher(html(revokedPost));
+            assertTrue(postForm.find(), "the refused form POST offers a delete form: " + html(revokedPost));
+            assertTrue(postForm.group().contains("name=\"confirm\" value=\"true\""), postForm.group());
+            assertTrue(postForm.group().contains("name=\"csrf\""), postForm.group());
+            var revokedApiPost = h.json("POST", api(third[1]), map("operation", "preview", "question", "x"), auth("AssistFields"));
+            assertEquals(403, revokedApiPost.statusCode(), html(revokedApiPost));
+            assertEquals("failure", parsed(revokedApiPost).get("status"), html(revokedApiPost));
+            try (var db = h.store.open()) {
+                assertEquals(revokedRow, db.one("SELECT envelope,source_fields,state,updated_at FROM os_ai_approval WHERE approval_id=?", third[1]));
+            }
             var browserDelete = h.form(ui(third[1]), map("csrf", browserCsrf, "operation", "delete", "confirm", "true"), null);
             assertEquals(302, browserDelete.statusCode(), html(browserDelete));
             assertEquals("/account/approvals", browserDelete.headers().firstValue("Location").orElse("").replaceFirst("^https?://[^/]+", ""));
