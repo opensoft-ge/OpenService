@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 121;
+    static final int VERSION = 122;
 
     private Migrations() {}
 
@@ -970,6 +970,11 @@ final class Migrations {
             addColumn(db, "os_request_survey", "job_id", "VARCHAR(32) NOT NULL DEFAULT ''");
             db.update("CREATE INDEX IF NOT EXISTS os_request_survey_email ON os_request_survey(email,issued)");
             db.update("INSERT INTO os_migration(version,name) VALUES(121,?)", "sampled multi-question request surveys with managers and email");
+        }
+        if (version < 122) {
+            db.update("CREATE TABLE IF NOT EXISTS os_ai_approval(approval_id VARCHAR(32) NOT NULL,owner_id VARCHAR(32) NOT NULL,record_id VARCHAR(32) NOT NULL,envelope TEXT NOT NULL,source_fields TEXT NOT NULL,state VARCHAR(12) NOT NULL,created_at BIGINT NOT NULL,updated_at BIGINT NOT NULL,PRIMARY KEY(approval_id,owner_id))");
+            db.update("CREATE INDEX IF NOT EXISTS os_ai_approval_updated ON os_ai_approval(updated_at)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(122,?)", "approval assistant conversations");
         }
     }
 

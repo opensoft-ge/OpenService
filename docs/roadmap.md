@@ -1,5 +1,32 @@
 # OpenService adoption roadmap and build order
 
+## Approval assistant with confirmed decisions, 1 December 2026
+
+**OS-AI-APR-01**, implemented (primary workstream 15, secondary 7; OS-PARITY-02/06/08; OS-AI-001/002/003). A reviewer can now understand and decide an assigned approval in one conversation:
+- From My approvals, the reviewer opens the assistant for a pending review and asks questions about it. Each question is previewed exactly before it is sent, and the answer comes with a suggestion: approve, reject or ask for more information.
+- The reviewer then reviews and confirms one exact decision and comment. It is recorded through the ordinary approval decision, in the reviewer's name, with reauthentication when the record type requires it.
+- A covering substitute can do the same. Record, field and coverage access are rechecked on every request, and a changed record makes the review outdated.
+- A provider outage leaves a failed turn and no decision. The receipt states whether the decision matched the suggestion, which gives a first accepted-suggestion measure. [Reviewer guide](approval-assistant.md)
+
+Still open:
+- **OS-AI-APR-02** (new, missing/P2, WS15): ask for the approval list in the conversation ("Show me my approvals due today"), across catalog request, change and knowledge approvals, as Brazil Otto for Employee Experience describes. Acceptance: a natural-language request returns only the viewer's current, permitted pending reviews, and a due-date filter uses a real due date. Depends on approval due dates (OS-ITSM-APR reminders) and conversation routing.
+- **OS-AI-APR-03** (new, unverified/P3, WS15): policy-driven automatic decisions (Intelligent Approvals). Community posts describe auto-approve, auto-reject or escalation from a policy document on Brazil Patch 0; no official Brazil page was found. Acceptance, if verified: each automatic decision cites the policy version, is audited as automatic, can be overridden by a person, and escalates when uncertain. Depends on OS-AI-003/004 autonomy controls.
+- Employee managers approving catalog requests in a conversation: OpenService approvals are staff peer reviews, so a requester-role manager cannot approve. This stays under the existing approval engine gaps.
+- OS-AI-005: the receipt measures accepted suggestions per decision; held-out quality, latency and cost evaluation for this prompt remain open.
+
+Selection: the last rounds were workstreams 14, 7, 13, 6 and 6, plus a cross-cutting permission QA round. Workstream 15 last advanced on 18 November, and the previous eight rounds each recorded "no model action". OS-AI-001/003 conversational approval was recorded as open on 30 November. Alternatives considered:
+- Service offerings for published services (OS-ITSM-STATUS-02, WS13).
+- Native inbound message parsing (OS-DISC-INBOUND-MAIL-02, WS10).
+- Survey reminders and due dates (OS-REQ-SURVEY-04, WS14), deferred to avoid a second consecutive WS14 round.
+
+Discovery checkpoint (2026-12-01):
+- Release: Brazil **Patch 2m** with the W48 hotfix remains the latest; Australia lists W48 hotfixes only.
+- Read: the Brazil generative AI skills index (updated 17 November) and Otto for Employee Experience (updated 10 September), which documents chat approvals and summarization skills for request, requested item and case approvals.
+- 404: Requester approval checklist, the skill activation page and its supporting information page.
+- New: OS-AI-APR-02 and OS-AI-APR-03 (unverified).
+
+Next research: the Brazil service offering and business service relationship pages for OS-ITSM-STATUS-02 (carried over), then an official Brazil Intelligent Approvals page for OS-AI-APR-03.
+
 ## Sampled request surveys run by a quality team, 1 December 2026
 
 **OS-REQ-SURVEY-02**, implemented (primary workstream 14, secondary 6; OS-PARITY-02/07/08). A service quality team can now run the request survey without an administrator and without a separate survey tool:

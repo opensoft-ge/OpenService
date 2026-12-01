@@ -2660,6 +2660,38 @@ public class WebController {
             return api ? json(map("result",map("duties",duties,"tables",ApprovalCoverage.TABLES)),200)
                     : view(c,"approval-duties",map("table","my-approvals","duties",duties,"dutyTables",ApprovalCoverage.TABLES));
         }
+        Matcher approvalAssistant = Pattern.compile("/(?:account|api/openservice/me)/approvals/([0-9a-f]{32})/assistant").matcher(path);
+        if (approvalAssistant.matches()) {
+            method(method, "GET", "POST");
+            c.noQuery();
+            c.uniqueQuery();
+            boolean api = path.startsWith("/api/");
+            String approval = approvalAssistant.group(1);
+            Map<String, Object> result;
+            if (method.equals("GET")) {
+                if (c.db.postgres) c.db.all("SELECT pg_advisory_xact_lock(18439,4)");
+                Authentication.requireCurrent(c.db, c.user);
+                result = ApprovalAssistant.page(store, c.db, approval);
+            } else {
+                Object input;
+                if (api) input = body(c);
+                else {
+                    var form = new LinkedHashMap<String, Object>(c.arguments());
+                    form.remove("csrf");
+                    for (String flag : List.of("allow_external", "confirm"))
+                        if (form.containsKey(flag)) form.put(flag, "true".equals(form.get(flag)));
+                    input = form;
+                }
+                result = ApprovalAssistant.command(store, c.db, c.user, approval, input);
+                if (Boolean.TRUE.equals(result.get("deleted")))
+                    return api ? json(map("result", result), 200) : redirect("/account/approvals");
+                if (!api && Set.of("ask", "decide").contains(object(input).get("operation")))
+                    return redirect("/account/approvals/" + approval + "/assistant");
+            }
+            return api ? json(map("result", result), 200)
+                    : view(c, "approval-assistant", map("table", "my-approvals", "page", result,
+                            "assistantPath", "/account/approvals/" + approval + "/assistant"));
+        }
         if (Set.of("/account/approvals", "/api/openservice/me/approvals").contains(path)) {
             method(method, "GET");
             c.uniqueQuery();

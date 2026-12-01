@@ -466,6 +466,9 @@ abstract class WorkflowSupport {
  @Test void requestSurveyManagersAndQuestions() throws Exception { new RequestSurveyManagerAcceptance(this).managers(); }
  @Test void requestSurveySampling() throws Exception { new RequestSurveyManagerAcceptance(this).sampling(); }
  @Test void requestSurveyEmail() throws Exception { new RequestSurveyManagerAcceptance(this).email(); }
+ @Test void approvalAssistantRun() throws Exception { ApprovalAssistantAcceptance.run(this); }
+ @Test void approvalAssistantAuthority() throws Exception { ApprovalAssistantAcceptance.authority(this); }
+ @Test void approvalAssistantLimits() throws Exception { ApprovalAssistantAcceptance.limits(this); }
  @Test void delegatedCatalogOffering() throws Exception { CatalogueAuthorAcceptance.run(this); }
  @Test void knowledgeCorrectionJourney() throws Exception { KnowledgeCorrectionAcceptance.run(this); }
  @Test void knowledgeFeedbackBindsPublicVersionsAndPrivateEditorialReviews() throws Exception { KnowledgeFeedbackAcceptance.run(this); }

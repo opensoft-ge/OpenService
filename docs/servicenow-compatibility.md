@@ -1,5 +1,19 @@
 # ServiceNow compatibility ledger
 
+## Approval assistant with confirmed decisions, 1 December 2026
+
+**OS-AI-APR-01, implemented** (blueprint approvals and AI sections; OS-PARITY-02/06/08; OS-AI-001/002/003). Brazil Otto for Employee Experience (updated 10 September 2026, retrieved 2026-12-01) lets approvers check their approvals in a conversation and approve or reject in the chat, with request, requested item and case summarization skills for approvals. Default approval types are catalog request, change request and knowledge article approvals. The page does not document roles, confirmation prompts, comments or the record outcome.
+
+OpenService now offers, for staff reviews on any record type:
+- a per-review conversation of up to six questions, each previewed exactly and sent only with explicit consent;
+- answers with a suggestion (approve, reject, more information), grounded in the review request and the reviewer's readable allowed fields;
+- a reviewed decision bound to the reviewer's authority, the record revision, the configuration version, the decision and the comment, recorded through the ordinary approval decision;
+- the same checks for a covering substitute, reauthentication where configured, and a receipt that records whether the suggestion was followed.
+
+Deliberate differences: no conversational listing of approvals, no automatic summaries, no policy-driven automatic decisions, and staff reviewers only. Provider calls are opt-in per question rather than automatic. [Reviewer guide](approval-assistant.md) · [Otto for Employee Experience](https://www.servicenow.com/docs/access?context=explore-now-assist-for-emp-exp&version=brazil&pubname=brazil-employee-service-management&ft:locale=en-US)
+
+New gaps: OS-AI-APR-02 (conversational approval list, missing/P2) and OS-AI-APR-03 (Intelligent Approvals, unverified/P3). Not found or 404: the Requester approval checklist skill page and the skill activation page.
+
 ## Sampled request surveys run by a quality team, 1 December 2026
 
 **OS-REQ-SURVEY-02, implemented** (blueprint reporting and request sections; OS-PARITY-02/07/08). Brazil Survey Management (pages updated 10 September 2026, retrieved 2026-12-01) lets survey owners define questions and trigger conditions on a table, sending to the user in a record field every time or at random with a probability. The Australia Trigger Condition form adds a repeat interval per user; no Brazil copy of that form was found.

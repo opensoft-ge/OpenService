@@ -26,6 +26,7 @@ import java.util.*;
 class BrowserTest {
     @Test void requestSurveyHandoff() throws Exception { RequestSurveyBrowser.run(this); }
     @Test void requestSurveyManagerQuestions() throws Exception { RequestSurveyManagerBrowser.run(this); }
+    @Test void approvalAssistant() throws Exception { ApprovalAssistantBrowser.run(this); }
     @Test void catalogDraftPublicationJourney() throws Exception { CatalogueDraftBrowserAcceptance.run(this); }
 
     @Test void standardChangeCatalogJourney() throws Exception { StandardChangeBrowserAcceptance.run(this); }
