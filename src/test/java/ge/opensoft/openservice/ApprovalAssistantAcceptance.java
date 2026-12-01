@@ -368,6 +368,25 @@ final class ApprovalAssistantAcceptance {
             assertEquals(403, h.get(api(third[1]), auth("AssistFields")).statusCode());
             assertEquals(true, call(h, api(third[1]), map("operation", "delete", "confirm", true), "AssistFields").get("deleted"));
             assertEquals("new", page(h, api(third[1]), "AssistFields").get("state"));
+            // A browser-only reviewer can delete a revoked conversation from the page that refuses it.
+            p.settings.put("AI_ALLOWED_FIELDS", "short_description,description");
+            asked(h, third[1], question, "AssistFields");
+            p.settings.put("AI_ALLOWED_FIELDS", "short_description");
+            String browserCsrf = h.login("AssistFields");
+            var revoked = h.get(ui(third[1]), null);
+            assertEquals(403, h.get(api(third[1]), auth("AssistFields")).statusCode());
+            String revokedHtml = html(revoked);
+            var deleteForm = java.util.regex.Pattern.compile("<form[^>]*action=\"" + java.util.regex.Pattern.quote(ui(third[1]))
+                    + "\"[^>]*>(?:(?!</form>).)*name=\"operation\" value=\"delete\"(?:(?!</form>).)*</form>",
+                    java.util.regex.Pattern.DOTALL).matcher(revokedHtml);
+            assertTrue(deleteForm.find(), "the revoked conversation page offers a delete form: " + revokedHtml);
+            assertTrue(deleteForm.group().contains("name=\"confirm\" value=\"true\""), deleteForm.group());
+            assertTrue(deleteForm.group().contains("name=\"csrf\""), deleteForm.group());
+            var browserDelete = h.form(ui(third[1]), map("csrf", browserCsrf, "operation", "delete", "confirm", "true"), null);
+            assertEquals(302, browserDelete.statusCode(), html(browserDelete));
+            assertEquals("/account/approvals", browserDelete.headers().firstValue("Location").orElse("").replaceFirst("^https?://[^/]+", ""));
+            assertEquals(302, h.form("/logout", map("csrf", csrf(h.get("/account", null))), null).statusCode());
+            assertEquals("new", page(h, api(third[1]), "AssistFields").get("state"));
             p.settings.put("AI_ALLOWED_FIELDS", "short_description,description");
             EmployeeCasesAcceptance.result(h.json("PATCH", "/api/now/table/incident/" + third[0],
                     map("description", "x".repeat(16001)), auth("admin")));

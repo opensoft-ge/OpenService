@@ -24,7 +24,7 @@ A substitute with current approval coverage for the review can use the assistant
 ## What is checked on every request
 
 - The viewer is an active administrator or agent, assigned to the review or covering it today, and can read the record and write its state.
-- The record and fields are read with the viewer's current access. If a field used earlier in the conversation is no longer readable, the conversation closes with 403 until it is deleted.
+- The record and fields are read with the viewer's current access. If a field used earlier in the conversation is no longer readable, the conversation closes with 403 until it is deleted. The browser page that refuses it offers the delete form.
 - Each provider call needs a fresh preview token bound to the exact content, the viewer's account authority, the provider settings and the feature flag. Tokens last ten minutes.
 - A decision token is bound to the viewer, their account authority, the approval, the record revision, the configuration version, the decision and the comment.
 - A changed record or configuration makes the proposal outdated: questions and decisions are refused with 409.

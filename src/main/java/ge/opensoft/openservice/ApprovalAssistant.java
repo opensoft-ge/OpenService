@@ -16,6 +16,13 @@ import org.apache.commons.codec.digest.DigestUtils;
 final class ApprovalAssistant {
     private ApprovalAssistant() {}
 
+    /** The conversation used a field the viewer can no longer read; only deleting it reopens the assistant. */
+    static final class Revoked extends Failure {
+        Revoked() {
+            super(403, "Assistant source access was revoked; delete this conversation");
+        }
+    }
+
     static final String PROMPT = "approval-assistant.v1";
     static final Set<String> SUGGESTIONS = Set.of("approve", "reject", "more_information");
 
@@ -64,7 +71,7 @@ final class ApprovalAssistant {
         if (conversation != null)
             for (Object field : (List<?>) JSON.readValue(conversation.get("source_fields").toString(), Object.class))
                 if (!fields.containsKey(field.toString()))
-                    throw new Failure(403, "Assistant source access was revoked; delete this conversation");
+                    throw new Revoked();
         var review = Approvals.publicRow(row, item, definition);
         review.put("record_table", table);
         review.put("record_number", visible.getOrDefault("number", ""));

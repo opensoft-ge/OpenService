@@ -2672,7 +2672,16 @@ public class WebController {
             if (method.equals("GET")) {
                 if (c.db.postgres) c.db.all("SELECT pg_advisory_xact_lock(18439,4)");
                 Authentication.requireCurrent(c.db, c.user);
-                result = ApprovalAssistant.page(store, c.db, approval);
+                try {
+                    result = ApprovalAssistant.page(store, c.db, approval);
+                } catch (ApprovalAssistant.Revoked revoked) {
+                    if (api) throw revoked;
+                    // The browser page keeps the 403 but offers the delete it asks for.
+                    var refused = view(c, "error", map("errorTitle", revoked.title(),
+                            "errorDetail", revoked.getMessage(), "deletePath", path));
+                    refused.setStatus(HttpStatus.FORBIDDEN);
+                    return refused;
+                }
             } else {
                 Object input;
                 if (api) input = body(c);
