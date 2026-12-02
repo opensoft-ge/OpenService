@@ -23,7 +23,7 @@ final class ApprovalCoverageBrowserAcceptance {
             owner.getByRole(AriaRole.LINK,new Page.GetByRoleOptions().setName("Manage approval coverage")).press("Enter");
             owner.getByLabel("Substitute username").fill(deputy);
             owner.getByLabel("Record type").selectOption("sc_request");
-            owner.getByLabel("Last date").fill(ApprovalCoverageAcceptance.TODAY);
+            owner.getByLabel("Last date").fill(ApprovalCoverageAcceptance.today());
             MajorIncidentsBrowserAcceptance.click(owner,"Schedule coverage");
             assertThat(owner.locator("main")).containsText(deputy+" covers "+principal);
             ReleaseBrowserAcceptance.accessible(owner);

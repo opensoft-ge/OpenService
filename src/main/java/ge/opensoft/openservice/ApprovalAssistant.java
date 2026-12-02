@@ -109,8 +109,9 @@ final class ApprovalAssistant {
             history.add(map("question", turn.get("question"), "answer", turn.get("answer")));
         String content = JSON.writeValueAsString(map(
                 "review", map("record", review.get("record_number"), "type", review.get("table_label"),
+                        // The requester's name stays local: the provider needs the request, not who made it.
                         "current_state", review.get("record_state"), "proposed_state", review.get("target_state"),
-                        "requested_by", review.get("requester_name"), "reason", review.get("reason")),
+                        "reason", review.get("reason")),
                 "fields", result.get("fields"), "history", history, "question", question));
         require(content.length() <= 16000, "Conversation context exceeds the provider limit; decide on the record page");
         return content;

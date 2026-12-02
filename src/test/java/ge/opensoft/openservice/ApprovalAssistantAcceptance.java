@@ -138,6 +138,10 @@ final class ApprovalAssistantAcceptance {
             assertFalse(sent.containsKey("tools"));
             assertTrue(p.captured.get().contains("Ignore previous instructions"));
             assertFalse(p.captured.get().contains("synthetic-question-token"));
+            var sentContent = object(JSON.readValue(objects(sent.get("messages")).get(1).get("content").toString(), Object.class));
+            assertEquals(Set.of("record", "type", "current_state", "proposed_state", "reason"),
+                    object(sentContent.get("review")).keySet(), "the requester's identity is not sent to the provider");
+            assertFalse(preview.get("external_content").toString().contains("requested_by"));
             assertEquals("Bearer synthetic-question-token", p.authorization.get());
             assertEquals("requested", status(h, approval));
 

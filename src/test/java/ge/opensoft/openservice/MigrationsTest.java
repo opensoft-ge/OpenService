@@ -106,7 +106,7 @@ class MigrationsTest {
             record=PlatformFoundationTest.record(db,"incident","Upgrade duty review");
             approval=Approvals.request(db,"incident",record,admin,ApprovalAcceptance.proposal("DutyUpgradeOwner")).get("approval_id").toString();
             var owner=ApprovalTest.as(db,"DutyUpgradeOwner");
-            String today=ApprovalCoverageAcceptance.TODAY;
+            String today=ApprovalCoverageAcceptance.today();
             grant=ApprovalCoverage.change(db,owner,ApprovalCoverageAcceptance.window("DutyUpgradeDeputy","incident",today,today)).get("id").toString();
             db.update("DROP TABLE os_approval_duty");
             db.update("ALTER TABLE os_approval_cover DROP COLUMN duty_id");
@@ -426,7 +426,7 @@ class MigrationsTest {
         try(var db=new Store(env).open()){
             var owner=ApprovalTest.as(db,"CoverOwner");
             assertEquals("",db.one("SELECT cover_id FROM os_approval WHERE approval_id=?",approval).get("cover_id"));
-            ApprovalCoverage.change(db,owner,ApprovalCoverageAcceptance.window("CoverDeputy","incident",ApprovalCoverageAcceptance.TODAY,ApprovalCoverageAcceptance.TODAY));
+            ApprovalCoverage.change(db,owner,ApprovalCoverageAcceptance.window("CoverDeputy","incident",ApprovalCoverageAcceptance.today(),ApprovalCoverageAcceptance.today()));
             db.connection.commit();
         }
         try(var db=new Store(env).open()){

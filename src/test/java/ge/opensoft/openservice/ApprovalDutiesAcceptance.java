@@ -8,7 +8,7 @@ import java.util.*;
 
 /** A reviewer hands routine requests to one substitute and other work to another, while unmatched reviews stay with them. */
 final class ApprovalDutiesAcceptance {
-    static final String DUTIES="/api/openservice/approval-duties", COVER=ApprovalCoverageAcceptance.API, TODAY=ApprovalCoverageAcceptance.TODAY;
+    static final String DUTIES="/api/openservice/approval-duties", COVER=ApprovalCoverageAcceptance.API;
     static final String OWNER="DutyOwner", DEPUTY="DutyDeputy", SECOND="DutySecond";
 
     static Map<String,Object> duty(String name,String table,String condition) {
@@ -26,7 +26,7 @@ final class ApprovalDutiesAcceptance {
     }
 
     static Map<String,Object> window(String operation,String deputy,Object duty) {
-        return map("operation",operation,"deputy",deputy,"duty",duty,"starts",TODAY,"ends",TODAY);
+        return map("operation",operation,"deputy",deputy,"duty",duty,"starts",ApprovalCoverageAcceptance.today(),"ends",ApprovalCoverageAcceptance.today());
     }
 
     static List<Object> reviews(WorkflowSupport h,String user) throws Exception {
@@ -75,16 +75,16 @@ final class ApprovalDutiesAcceptance {
         assertEquals(List.of(true,DEPUTY,"Laptops",2,1,false),List.of(preview.get("preview"),preview.get("deputy"),preview.get("duty"),preview.get("covered_count"),preview.get("retained_count"),preview.get("truncated")));
         assertEquals(Set.of(laptopReview,urgentReview),new HashSet<>(objects(preview.get("covered")).stream().map(item->item.get("approval_id")).toList()));
         assertEquals(List.of(map("approval_id",serverReview,"reason","outside_duty")),objects(preview.get("retained")).stream().map(item->map("approval_id",item.get("approval_id"),"reason",item.get("reason"))).toList());
-        var whole=TransferAcceptance.result(h.json("POST",COVER,map("operation","preview","deputy",DEPUTY,"table","sc_request","starts",TODAY,"ends",TODAY),auth(OWNER)),200);
+        var whole=TransferAcceptance.result(h.json("POST",COVER,map("operation","preview","deputy",DEPUTY,"table","sc_request","starts",ApprovalCoverageAcceptance.today(),"ends",ApprovalCoverageAcceptance.today()),auth(OWNER)),200);
         assertEquals(List.of(3,0,""),List.of(whole.get("covered_count"),whole.get("retained_count"),whole.get("duty")));
         assertTrue(objects(ApprovalCoverageAcceptance.page(h,OWNER,"").get("windows")).isEmpty());
         assertEquals(400,h.json("POST",COVER,window("preview",DEPUTY,"missing"),auth(OWNER)).statusCode());
-        assertEquals(400,h.json("POST",COVER,map("operation","preview","deputy",DEPUTY,"duty",laptops.get("duty_id"),"table","sc_request","starts",TODAY,"ends",TODAY),auth(OWNER)).statusCode());
+        assertEquals(400,h.json("POST",COVER,map("operation","preview","deputy",DEPUTY,"duty",laptops.get("duty_id"),"table","sc_request","starts",ApprovalCoverageAcceptance.today(),"ends",ApprovalCoverageAcceptance.today()),auth(OWNER)).statusCode());
         assertEquals(403,h.json("POST",COVER,window("preview",DEPUTY,laptops.get("duty_id")),auth("DutyEmployee")).statusCode());
 
         String grant=TransferAcceptance.result(h.json("POST",COVER,window("schedule",DEPUTY,laptops.get("duty_id")),auth(OWNER)),200).get("id").toString();
         assertEquals(409,h.json("POST",COVER,window("schedule",SECOND,laptops.get("duty_id")),auth(OWNER)).statusCode());
-        assertEquals(409,h.json("POST",COVER,map("operation","schedule","deputy",SECOND,"table","sc_request","starts",TODAY,"ends",TODAY),auth(OWNER)).statusCode());
+        assertEquals(409,h.json("POST",COVER,map("operation","schedule","deputy",SECOND,"table","sc_request","starts",ApprovalCoverageAcceptance.today(),"ends",ApprovalCoverageAcceptance.today()),auth(OWNER)).statusCode());
         assertEquals(409,h.json("POST",COVER,window("preview",SECOND,laptops.get("duty_id")),auth(OWNER)).statusCode());
         // Different duties on the same record type can go to different substitutes at the same time.
         TransferAcceptance.result(h.json("POST",COVER,window("schedule",SECOND,servers.get("duty_id")),auth(OWNER)),200);

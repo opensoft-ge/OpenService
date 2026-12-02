@@ -38,7 +38,7 @@ final class ApprovalDutiesBrowserAcceptance {
             owner.navigate(h.base()+"/account/approval-coverage");
             owner.getByLabel("Substitute username").fill(deputy);
             owner.getByLabel("Duty").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(duty+" (sc_request: short_description=Replacement laptop "+suffix+")"));
-            owner.getByLabel("Last date").fill(ApprovalCoverageAcceptance.TODAY);
+            owner.getByLabel("Last date").fill(ApprovalCoverageAcceptance.today());
             MajorIncidentsBrowserAcceptance.click(owner,"Preview coverage");
             var preview=owner.locator("#coverage-preview");
             assertThat(preview).containsText(deputy+" would see 1 of your current pending reviews; 1 would stay with you.");

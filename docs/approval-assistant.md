@@ -6,7 +6,7 @@ A reviewer can ask questions about one assigned approval, then record their own 
 
 1. Open **My approvals**. Each pending, current review has **Ask the assistant about** followed by its record number.
 2. The page shows the review request (requester, proposed state, reason) and **What the assistant can see**: the readable record fields that the deployment allows for AI (`AI_ALLOWED_FIELDS`).
-3. Type a question and choose **Preview what will be sent**. Nothing is sent yet. The page shows the exact text that will go to the provider: the review request, the fields, earlier questions and answers, and your question.
+3. Type a question and choose **Preview what will be sent**. Nothing is sent yet. The page shows the exact text that will go to the provider: the review request (record, type, current and proposed state, reason), the fields, earlier questions and answers, and your question. The requester's name is not sent.
 4. Tick **Send this question and review context to the configured provider** and choose **Ask the assistant**. The answer and its suggestion appear in the conversation with the model and prompt version.
 
 A conversation holds at most six questions. A failed or invalid provider answer is kept as a failed turn that says nothing was decided; the last real suggestion stays visible.

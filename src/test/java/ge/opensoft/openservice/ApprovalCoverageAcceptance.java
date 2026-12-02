@@ -8,7 +8,8 @@ import java.util.*;
 
 final class ApprovalCoverageAcceptance {
     static final String API="/api/openservice/me/approval-coverage", OWNER="LeaveOwner", DEPUTY="LeaveDeputy", THIRD="LeaveThird";
-    static final String TODAY=LocalDate.now(ZoneOffset.UTC).toString();
+    /** Read on each use, so a run that crosses midnight UTC still schedules a current window. */
+    static String today(){return LocalDate.now(ZoneOffset.UTC).toString();}
     static Map<String,Object> window(String deputy,String table,String start,String end){
         return map("operation","schedule","deputy",deputy,"table",table,"starts",start,"ends",end);
     }
@@ -16,7 +17,7 @@ final class ApprovalCoverageAcceptance {
         return TransferAcceptance.result(h.get(API+query,auth(user)),200);
     }
     static String create(WorkflowSupport h,String owner,String deputy,String table)throws Exception{
-        return TransferAcceptance.result(h.json("POST",API,window(deputy,table,TODAY,TODAY),auth(owner)),200).get("id").toString();
+        return TransferAcceptance.result(h.json("POST",API,window(deputy,table,today(),today()),auth(owner)),200).get("id").toString();
     }
     static String path(String table,String record){return "/api/openservice/records/"+table+"/"+record+"/approvals";}
     static String review(WorkflowSupport h,String path,String target,String approver,String actor)throws Exception{
@@ -26,15 +27,15 @@ final class ApprovalCoverageAcceptance {
     static void run(WorkflowSupport h) throws Exception {
         for(String user:List.of(OWNER,DEPUTY,THIRD))h.account(user,"agent");
         h.account("LeaveEmployee","requester");
-        var inputs=window(DEPUTY,"sc_request",TODAY,TODAY);
+        var inputs=window(DEPUTY,"sc_request",today(),today());
         assertEquals(403,h.get(API,auth("LeaveEmployee")).statusCode());
         assertEquals(403,h.json("POST",API,inputs,auth("LeaveEmployee")).statusCode());
         assertEquals(400,h.get(API+"?wrong=1",auth(OWNER)).statusCode());
         for(String cursor:List.of("invalid","0"))assertEquals(400,h.get(API+"?before="+cursor,auth(DEPUTY)).statusCode());
         for(var bad:List.of(map("operation","unknown"),map("operation","schedule"),map("operation","revoke"),
-                window(OWNER,"incident",TODAY,TODAY),window("LeaveEmployee","incident",TODAY,TODAY),
-                window(DEPUTY,"secret",TODAY,TODAY),window(DEPUTY,"incident","2027-99-99",TODAY),
-                window(DEPUTY,"incident","2020-01-01","2020-01-02"),window(DEPUTY,"incident","2099-01-01",TODAY)))
+                window(OWNER,"incident",today(),today()),window("LeaveEmployee","incident",today(),today()),
+                window(DEPUTY,"secret",today(),today()),window(DEPUTY,"incident","2027-99-99",today()),
+                window(DEPUTY,"incident","2020-01-01","2020-01-02"),window(DEPUTY,"incident","2099-01-01",today())))
             assertEquals(400,h.json("POST",API,bad,auth(OWNER)).statusCode(),bad.toString());
         String grant=create(h,OWNER,DEPUTY,"sc_request");
         assertEquals(409,h.json("POST",API,inputs,auth(OWNER)).statusCode());
@@ -72,7 +73,7 @@ final class ApprovalCoverageAcceptance {
             }
             assertTrue(objects(page(h,DEPUTY,"").get("reviews")).isEmpty());
             assertEquals(403,h.json("POST",decision,payload,auth(DEPUTY)).statusCode());
-            try(var db=h.store.open()){db.update("UPDATE os_approval_cover SET ends=? WHERE id=?",TODAY,grant);db.connection.commit();}
+            try(var db=h.store.open()){db.update("UPDATE os_approval_cover SET ends=? WHERE id=?",today(),grant);db.connection.commit();}
             var decided=TransferAcceptance.result(h.json("POST",decision,payload,auth(DEPUTY)),200);
             assertEquals(DEPUTY,decided.get("approver_name"));assertEquals(OWNER,decided.get("covered_for"));assertEquals(grant,decided.get("cover_id"));
             assertEquals(approval,objects(page(h,OWNER,"").get("decisions")).getFirst().get("approval_id"));

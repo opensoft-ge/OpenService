@@ -529,7 +529,9 @@ class RemediationTest {
         apps("execute_robot_job", "pool_id", other, "job_id", foreign, "lease_id", ft.get("lease"));
     assertEquals("review", conflict.get("state"));
     assertEquals(h.b, h.db.viewerId);
-    String stopped = id();
+    // Claims walk jobs in id order: "stopped" sorts first and "inactive" last, so both sides of the
+    // "first available job" check run on every run instead of depending on random ids.
+    String stopped = "0000000000000000" + id().substring(16);
     h.as(h.c);
     apps(
         "queue_robot_permit",
@@ -558,7 +560,7 @@ class RemediationTest {
                 stopped,
                 "lease_id",
                 st.get("lease")));
-    String inactive = id();
+    String inactive = "ffffffffffffffff" + id().substring(16);
     h.as(h.c);
     apps(
         "queue_robot_permit",
