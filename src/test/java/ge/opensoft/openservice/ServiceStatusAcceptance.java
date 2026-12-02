@@ -104,7 +104,8 @@ final class ServiceStatusAcceptance {
         assertEquals(400, status("POST", settingsPath(ci), map("revision", 0, "label", "Payroll", "details", false, "published", "yes"), "admin"));
         assertEquals(400, status("POST", settingsPath(ci), map("revision", 0, "label", " ", "details", false, "published", true), "admin"));
         var settings = publish(h, ci, 0, "Payroll", false, true);
-        assertEquals(map("label", "Payroll", "details", 0, "published", 1, "revision", 1, "followers", 0L), normalize(settings));
+        assertTrue(objects(settings.remove("parents")).stream().noneMatch(row -> ci.equals(row.get("record_id"))));
+        assertEquals(map("label", "Payroll", "details", 0, "published", 1, "revision", 1, "offering_of", "", "followers", 0L, "offerings", List.of()), normalize(settings));
         assertEquals(409, status("POST", settingsPath(ci), map("revision", 0, "label", "Payroll", "details", false, "published", true), "admin"));
         var outages = result(h.get(ServiceOutagesAcceptance.api(ci), auth(OPERATOR)));
         assertEquals(false, outages.get("can_publish"));

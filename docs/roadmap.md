@@ -1,5 +1,32 @@
 # OpenService adoption roadmap and build order
 
+## Service offerings that inherit their service's outages, 2 December 2026
+
+**OS-ITSM-STATUS-02**, implemented (primary workstream 13, secondary 6; OS-PARITY-01/04/05). An employee who follows only the part of a service they use now learns about an outage on the whole service:
+- An administrator links a published service, such as **Mail web**, as an offering of another published service, such as **Mail**.
+- An outage recorded on Mail lists every current offering as affected, as in Brazil. Staff remove any offering it does not touch, with a reason.
+- Followers of an offering get the start, end and withdrawal notices; someone who follows both hears once. The offering's status, history and availability include the inherited outage, and the service page lists its offerings. [Walkthrough and contract](service-status.md#service-offerings)
+
+Still open:
+- **OS-ITSM-STATUS-04** (new, missing/P2, WS13 with WS5): Brazil Task-Outage Relationship. Staff create an outage from an incident, problem or change, which records the task, and link more tasks to an outage. Acceptance: an agent creates an outage from an incident, the outage names the incident, and both records list each other.
+- **OS-ITSM-STATUS-05** (new, missing/P3, WS13): offering commitments (availability with SLAs), subscribers who may order the offering's catalog items and receive its surveys, and multiple support teams. Acceptance: a 98% availability commitment on an offering reports met or breached from recorded outages, and only subscribers see its catalog items. Depends on OS-PARITY-01 typed service classes.
+- OS-ITSM-STATUS-03 (email updates) and the OS-AI-001 status-aware assistant answer remain open.
+
+Selection: the last rounds were workstreams 14, 7, 15, 14 and 10. Service offerings had been the stated next research for five rounds, and WS13 had not been chosen since 28 November. Alternatives considered:
+- Assignment delegation (OS-ITSM-APR-05, WS7): the Granular Delegation overview says it is meant for employee users, not fulfillers, which weakens its value for desk assignments.
+- Survey reminders and due dates (OS-REQ-SURVEY-04, WS14), deferred after two survey rounds this week.
+- Inbound mail attachments (OS-DISC-INBOUND-MAIL-03, WS10), deferred to avoid two WS10 rounds in a row.
+
+This round adds no model action. The employee assistant answering "is Mail down?" from published status, including offerings, stays under OS-AI-001.
+
+Discovery checkpoint (2026-12-02):
+- Release: Brazil Patch 2m with the W48 hotfix remains the latest; Spring Boot 4.2.0 and JDK 27 remain the stack.
+- Read: 17 Brazil IT Service Management pages on Service Portfolio Management offerings, outages and subscribers, Service Builder offerings, Digital Portfolio Management service details and Task Outage. All were readable.
+- Not documented: who is notified when an offering is affected, and whether the portal lists offerings under their service.
+- New: OS-ITSM-STATUS-04 and OS-ITSM-STATUS-05.
+
+Next research: Brazil Task-Outage Relationship and the incident form's service and offering fields for OS-ITSM-STATUS-04, then Brazil inbound email attachment handling for OS-DISC-INBOUND-MAIL-03.
+
 ## Raw inbound mail from the organisation's mail server, 2 December 2026
 
 **OS-DISC-INBOUND-MAIL-02**, implemented (primary workstream 10, secondary 6; OS-PARITY-03/05/08). Employees' email now reaches the desk through an ordinary mail server, with no custom gateway that parses mail:

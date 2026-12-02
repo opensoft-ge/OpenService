@@ -1,5 +1,22 @@
 # ServiceNow compatibility ledger
 
+## Service offerings on the status page, 2 December 2026
+
+**OS-ITSM-STATUS-02, implemented** (blueprint CMDB and service status sections; OS-PARITY-01/04/05). Brazil Service Portfolio Management (pages updated 10 September 2026, retrieved 2026-12-02): an offering refines a parent business or technical service. When an outage is opened against the service, all child offerings are added to its affected items, and staff can remove any of them.
+
+OpenService now offers:
+- an administrator-chosen parent for a published service, one level deep, at most 100 offerings per service;
+- every offering linked when the outage is recorded is listed as affected, whether staff, a monitor episode or a circuit interruption recorded it; staff can remove an offering with a reason, kept in the entry history;
+- the inherited outage in the offering's status, 90-day marks, entries and recorded availability, with the parent shown on the offering and its offerings listed on the service page;
+- one notice per follower for each start, end and withdrawal, including the withdrawal an offering's followers get when it is removed.
+
+Deliberate differences:
+- an offering is a published configuration item with a parent, not a separate `cmdb_ci_service_offering` class; there are no business or technical service classes;
+- no commitments, subscribers, support teams, pricing or re-parenting rules;
+- notices and the parent/offering views are a local design: Brazil does not document them.
+
+New gaps: OS-ITSM-STATUS-04 (outages created from and linked to incidents, problems and changes, missing/P2) and OS-ITSM-STATUS-05 (offering commitments, subscribers and support teams, missing/P3). [Walkthrough and contract](service-status.md#service-offerings)
+
 ## Raw inbound mail, 2 December 2026
 
 **OS-DISC-INBOUND-MAIL-02, implemented** (blueprint integration and notification sections; OS-PARITY-03/05/08). Brazil inbound email processing (pages updated 10 September 2026, retrieved 2026-12-02):
@@ -82,7 +99,7 @@ Local differences:
 - No separate business service class; publication selects items and names them.
 - Followers get inbox notices for start, end and withdrawal. Brazil does not document subscriber events or channels, so this is a local design.
 - Outages opened by monitor episodes (ended when staff review recovery after every monitor reports up) and opened and closed by circuit interruptions update a published service and notify followers like staff entries; no status is computed directly from monitoring health.
-- No email or SMS updates (OS-ITSM-STATUS-03) and no offering inheritance (OS-ITSM-STATUS-02).
+- No email or SMS updates (OS-ITSM-STATUS-03). Offering inheritance (OS-ITSM-STATUS-02) was added on 2 December 2026; see the section above.
 
 [Walkthrough and contract](service-status.md)
 

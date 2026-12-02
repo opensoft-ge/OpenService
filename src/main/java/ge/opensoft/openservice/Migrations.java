@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 123;
+    static final int VERSION = 124;
 
     private Migrations() {}
 
@@ -981,6 +981,13 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_inbound_mail_ignored(mailbox_id VARCHAR(32) NOT NULL,delivery_id VARCHAR(160) NOT NULL,reason VARCHAR(32) NOT NULL,sender VARCHAR(254) NOT NULL,created_at BIGINT NOT NULL,PRIMARY KEY(mailbox_id,delivery_id))");
             db.update("CREATE INDEX IF NOT EXISTS os_inbound_mail_ignored_created ON os_inbound_mail_ignored(created_at)");
             db.update("INSERT INTO os_migration(version,name) VALUES(123,?)", "raw inbound mail parsing");
+        }
+        if (version < 124) {
+            addColumn(db, "os_status_service", "parent_id", "VARCHAR(32) NOT NULL DEFAULT ''");
+            db.update("CREATE INDEX IF NOT EXISTS os_status_service_parent ON os_status_service(parent_id)");
+            db.update("CREATE TABLE IF NOT EXISTS os_outage_affected(outage_id VARCHAR(32) NOT NULL REFERENCES os_ci_outage(outage_id),record_id VARCHAR(32) NOT NULL REFERENCES os_record(sys_id),PRIMARY KEY(outage_id,record_id))");
+            db.update("CREATE INDEX IF NOT EXISTS os_outage_affected_record ON os_outage_affected(record_id)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(124,?)", "service offerings affected by their service's outages");
         }
     }
 

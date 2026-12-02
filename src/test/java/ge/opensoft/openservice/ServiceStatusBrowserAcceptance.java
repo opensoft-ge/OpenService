@@ -116,4 +116,63 @@ final class ServiceStatusBrowserAcceptance {
                     () -> assertEquals(true, keyboard, "The outage day's date and status are not reachable without hovering"));
         }
     }
+
+    /** An administrator links an offering by its service; an employee following the offering sees the service's outage and its parent. */
+    static void offerings(BrowserTest h) throws Exception {
+        String suffix = id().substring(0, 8), employee = "OfferingPerson" + suffix, mail = "Mail " + suffix, web = "Mail web " + suffix, parent, offering;
+        long begin = System.currentTimeMillis() - 60_000;
+        try (var db = h.store.open()) {
+            PlatformFoundationTest.bind(db);
+            Service.createAccount(db, map("name", employee, "role", "requester", "password", WorkflowSupport.PASSWORD));
+            parent = Service.create(db, "cmdb_ci", map("short_description", "Mail platform"), "admin").get("sys_id").toString();
+            offering = Service.create(db, "cmdb_ci", map("short_description", "Webmail"), "admin").get("sys_id").toString();
+            ServiceStatus.publish(db, parent, map("revision", 0, "label", mail, "details", true, "published", true));
+            ServiceStatus.publish(db, offering, map("revision", 0, "label", web, "details", true, "published", true));
+            db.connection.commit();
+        }
+        try (var p = Playwright.create(); var browser = p.chromium().launch(); var adminContext = browser.newContext(); var employeeContext = browser.newContext()) {
+            var admin = adminContext.newPage();
+            h.login(admin, "admin");
+            admin.navigate(h.base() + "/record/cmdb_ci/" + offering + "/outages");
+            admin.getByLabel("Offering of").selectOption(parent);
+            press(admin, "Save status page settings");
+            assertThat(admin.getByLabel("Offering of")).hasValue(parent);
+            admin.navigate(h.base() + "/record/cmdb_ci/" + parent + "/outages");
+            assertThat(admin.locator("#status-page")).containsText("Offerings of this service: " + web + ".");
+            var page = employeeContext.newPage();
+            FulfilmentBrowserAcceptance.login(h, page, employee);
+            page.navigate(h.base() + "/service-status/" + offering);
+            press(page, "Follow " + web);
+
+            admin.getByLabel("Outage summary").fill("Mail servers unreachable");
+            admin.getByLabel("Begin (UTC)").fill(ServiceStatusAcceptance.at(begin));
+            admin.getByLabel("Observed evidence").fill("Every mailbox times out");
+            press(admin, "Record outage evidence");
+            assertThat(admin.locator("main")).containsText("Affected offerings: " + web + ".");
+            assertThat(admin.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Remove " + web + " from Mail servers unreachable"))).isVisible();
+
+            page.reload();
+            assertThat(page.locator("main")).containsText("Current status: Outage");
+            assertThat(page.locator("main")).containsText("Part of " + mail + ".");
+            page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(mail).setExact(true)).press("Enter");
+            assertThat(page.locator("main")).containsText("Offerings");
+            assertThat(page.locator("main")).containsText(web + " Outage");
+            ReleaseBrowserAcceptance.accessible(page);
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Dark mode").setExact(true)).click();
+            page.setViewportSize(390, 844);
+            ReleaseBrowserAcceptance.accessible(page);
+            assertEquals(false, page.evaluate("document.documentElement.scrollWidth>window.innerWidth"));
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/service-offerings-dark.png")).setFullPage(true));
+            page.navigate(h.base() + "/account/notifications");
+            assertThat(page.locator("main")).containsText(web + ": Outage since " + ServiceStatusAcceptance.at(begin) + ".");
+
+            // Staff narrow the outage on the service; the offering's page then shows the inherited entry gone.
+            admin.getByLabel("Why " + web + " is not affected").fill("Webmail uses the standby cluster");
+            press(admin, "Remove " + web + " from Mail servers unreachable");
+            assertThat(admin.locator("main")).not().containsText("Affected offerings:");
+            page.navigate(h.base() + "/service-status/" + offering);
+            assertThat(page.locator("main")).containsText("Current status: No issues");
+            ReleaseBrowserAcceptance.accessible(admin);
+        }
+    }
 }
