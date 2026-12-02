@@ -61,7 +61,6 @@ final class ApprovalAssistant {
         for (String field : store.environment
                 .getProperty("AI_ALLOWED_FIELDS", "short_description,description").split(","))
             if (visible.containsKey(field)) fields.put(field, visible.get(field));
-        require(!fields.isEmpty(), "No permitted record text is selected for assistance");
         var conversation = db.one(
                 "SELECT * FROM os_ai_approval WHERE approval_id=? AND owner_id=? AND updated_at>=?",
                 approval, db.viewerId, cutoff());
@@ -72,6 +71,7 @@ final class ApprovalAssistant {
             for (Object field : (List<?>) JSON.readValue(conversation.get("source_fields").toString(), Object.class))
                 if (!fields.containsKey(field.toString()))
                     throw new Revoked();
+        require(!fields.isEmpty(), "No permitted record text is selected for assistance");
         var review = Approvals.publicRow(row, item, definition);
         review.put("record_table", table);
         review.put("record_number", visible.getOrDefault("number", ""));

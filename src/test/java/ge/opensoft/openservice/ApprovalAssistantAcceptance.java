@@ -406,6 +406,37 @@ final class ApprovalAssistantAcceptance {
             assertEquals("/account/approvals", browserDelete.headers().firstValue("Location").orElse("").replaceFirst("^https?://[^/]+", ""));
             assertEquals(302, h.form("/logout", map("csrf", csrf(h.get("/account", null))), null).statusCode());
             assertEquals("new", page(h, api(third[1]), "AssistFields").get("state"));
+            // Revoking every field a saved conversation used still refuses with 403 and the delete form, not 400.
+            p.settings.put("AI_ALLOWED_FIELDS", "short_description,description");
+            asked(h, third[1], question, "AssistFields");
+            p.settings.put("AI_ALLOWED_FIELDS", "priority_missing");
+            var allRevoked = h.get(api(third[1]), auth("AssistFields"));
+            assertEquals(403, allRevoked.statusCode(), html(allRevoked));
+            assertEquals("failure", parsed(allRevoked).get("status"), html(allRevoked));
+            try (var db = h.store.open()) {
+                revokedRow = db.one("SELECT envelope,source_fields,state,updated_at FROM os_ai_approval WHERE approval_id=?", third[1]);
+            }
+            var allRevokedApiPost = h.json("POST", api(third[1]), map("operation", "preview", "question", "x"), auth("AssistFields"));
+            assertEquals(403, allRevokedApiPost.statusCode(), html(allRevokedApiPost));
+            try (var db = h.store.open()) {
+                assertEquals(revokedRow, db.one("SELECT envelope,source_fields,state,updated_at FROM os_ai_approval WHERE approval_id=?", third[1]));
+            }
+            browserCsrf = h.login("AssistFields");
+            var allRevokedPage = h.get(ui(third[1]), null);
+            assertEquals(403, allRevokedPage.statusCode(), html(allRevokedPage));
+            var allRevokedForm = deleteFormPattern.matcher(html(allRevokedPage));
+            assertTrue(allRevokedForm.find(), "the all-fields-revoked page offers a delete form: " + html(allRevokedPage));
+            assertTrue(allRevokedForm.group().contains("name=\"confirm\" value=\"true\""), allRevokedForm.group());
+            assertTrue(allRevokedForm.group().contains("name=\"csrf\""), allRevokedForm.group());
+            var allRevokedFormPost = h.form(ui(third[1]), map("csrf", browserCsrf, "operation", "preview", "question", "x"), null);
+            assertEquals(403, allRevokedFormPost.statusCode(), html(allRevokedFormPost));
+            assertTrue(deleteFormPattern.matcher(html(allRevokedFormPost)).find(), "the refused form POST offers a delete form: " + html(allRevokedFormPost));
+            var allRevokedDelete = h.form(ui(third[1]), map("csrf", browserCsrf, "operation", "delete", "confirm", "true"), null);
+            assertEquals(302, allRevokedDelete.statusCode(), html(allRevokedDelete));
+            assertEquals("/account/approvals", allRevokedDelete.headers().firstValue("Location").orElse("").replaceFirst("^https?://[^/]+", ""));
+            assertEquals(302, h.form("/logout", map("csrf", csrf(h.get("/account", null))), null).statusCode());
+            // With no saved conversation the empty selection is still a 400.
+            assertEquals(400, h.get(api(third[1]), auth("AssistFields")).statusCode());
             p.settings.put("AI_ALLOWED_FIELDS", "short_description,description");
             EmployeeCasesAcceptance.result(h.json("PATCH", "/api/now/table/incident/" + third[0],
                     map("description", "x".repeat(16001)), auth("admin")));
