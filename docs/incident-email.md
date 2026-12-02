@@ -25,10 +25,9 @@ Inbound replies require the gateway's scoped key and the mailbox's sender domain
 
 ## Limits
 
-ServiceNow Brazil matches replies by randomized watermark, reply prefix or record number. It also classifies forwards and maps the sender to the first active user with that address. OpenService has three deliberate differences:
-- It accepts only its own randomized thread reference, passed by a trusted gateway.
+ServiceNow Brazil matches replies by randomized watermark, reply prefix or record number. It also classifies forwards and maps the sender to the first active user with that address. OpenService has two deliberate differences:
 - It requires one verified requester per address.
-- It leaves message parsing, forward detection and loop suppression (auto-replies, bounces) to the gateway.
+- A gateway that posts JSON passes the thread reference itself. A mail server can instead post the raw message, and OpenService then classifies replies, forwards, auto-replies and bounces itself, matching a reply to the desk's question by its reference or its `In-Reply-To` header. See [Raw inbound mail](raw-inbound-mail.md).
 
 Email covers ordinary employee reports only. Major incidents, customer cases and requests keep their own channels. Configurable field copying for reopened closed incidents (`com.snc.incident.clone_fields_on_reopen`) and attachments in replies remain open. Sources: [incident release notes](https://www.servicenow.com/docs/r/release-notes/incident-management-rn.html), [reopening an incident](https://www.servicenow.com/docs/r/it-service-management/incident-management/reopening-incident.html), [inbound email actions](https://www.servicenow.com/docs/r/platform-administration/c_InboundEmailActions.html) and [inbound action processing](https://www.servicenow.com/docs/r/platform-administration/inbound-action-processing.html), Brazil, retrieved 2026-11-23 and 2026-11-26.
 

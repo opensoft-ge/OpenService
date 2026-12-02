@@ -43,6 +43,7 @@ final class WorkWorker {
                 PreventiveMaintenance.tick(db,System.currentTimeMillis());
                 SupportConversations.cleanup(db);
                 ApprovalAssistant.cleanup(db);
+                RawInboundMail.cleanup(db);
                 ReportMeasurements.cleanup(db);
                 db.connection.commit();
             }

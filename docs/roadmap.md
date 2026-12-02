@@ -1,5 +1,35 @@
 # OpenService adoption roadmap and build order
 
+## Raw inbound mail from the organisation's mail server, 2 December 2026
+
+**OS-DISC-INBOUND-MAIL-02**, implemented (primary workstream 10, secondary 6; OS-PARITY-03/05/08). Employees' email now reaches the desk through an ordinary mail server, with no custom gateway that parses mail:
+- The receiving server posts each raw message to the mailbox's `/raw` endpoint. OpenService trusts the sender only when the configured server's topmost `Authentication-Results` header reports a DMARC pass for the From domain.
+- **Replies** follow the sender's own thread: by reference, by `In-Reply-To` to an incident email, or by reply prefix and record number. Quoted history is cut at the reply separators.
+- **Forwards** open new work even when they carry a reference. Anything else opens a new request.
+- **Ignored mail:** out-of-office replies, bounces, bulk mail, loops, spoofed or unknown senders and unreadable bodies change nothing. Each is listed with its reason on the mailbox page for 30 days.
+- **Redelivery:** a redelivered message is recognised by its Message-ID, including after a restart. [Operator guide](raw-inbound-mail.md)
+
+Still open:
+- **OS-DISC-INBOUND-MAIL-03** (new, missing/P2, WS10): attachments on inbound mail. Brazil keeps up to 30 attachments totalling 18 MiB and logs discarded ones. Acceptance: a reply with an attachment adds it to the record after the existing malware scan; oversized or excess attachments are dropped and listed on the mailbox page. Depends on attachment scanning (OS-049 area).
+- **OS-DISC-INBOUND-MAIL-04** (new, missing/P3, WS10): administrator-configurable reply and forward prefixes, reply separators (string or regex, ordered, per language), ignore lists, and reprocessing an ignored message. Outlook `thread-index` matching is optional in Brazil and stays unverified. Acceptance: an administrator adds a separator and an ignored subject, and the next message follows them; reprocessing an ignored message acts on it once.
+- Inbound bounce notices are ignored but not yet linked to the outbound message or used to stop mailing a dead address (Brazil blocks after 10 hard bounces). Merged into ADOPT-07 bounce processing.
+- Customer cases, HR cases and major incidents keep their own channels; raw mail covers requests and employee incidents, as the gateway JSON does.
+
+Selection: the last rounds were workstreams 15, 14, 7, 13, 6 and 6, and native message parsing had been deferred in each of the last four rounds. Without it, email works only after an operator builds a gateway that parses messages, so a standard self-hosted install could not take employee email. Alternatives considered:
+- Assignment delegation (OS-ITSM-APR-05, WS7), deferred to avoid two approval-area rounds in three.
+- Service offerings for published services (OS-ITSM-STATUS-02, WS13).
+- Survey reminders and due dates (OS-REQ-SURVEY-04, WS14).
+
+This round adds no model action; email intake stays deterministic. OS-AI-002 drafting and classification of inbound text remain open.
+
+Discovery checkpoint (2026-12-02):
+- Release: Brazil Patch 2m with the W48 hotfix remains the latest; Spring Boot 4.2.0 (19 November) and JDK 27 remain the stack.
+- Read: 35 Brazil platform-administration pages on inbound action processing, matching criteria, watermarks, email properties and system properties, size limits, filters, bounce management, email logs, reprocessing, address filters and the security-hardening pages.
+- 404 or absent: the old watermark page, and any inbound SPF, DKIM or DMARC topic.
+- New: OS-DISC-INBOUND-MAIL-03 and -04. Inbound bounce linking was merged into ADOPT-07.
+
+Next research: the Brazil service offering and business service relationship pages for OS-ITSM-STATUS-02 (carried over), then Brazil inbound email attachment handling for OS-DISC-INBOUND-MAIL-03.
+
 ## Approval assistant with confirmed decisions, 1 December 2026
 
 **OS-AI-APR-01**, implemented (primary workstream 15, secondary 7; OS-PARITY-02/06/08; OS-AI-001/002/003). A reviewer can now understand and decide an assigned approval in one conversation:

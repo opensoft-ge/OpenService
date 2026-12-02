@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 122;
+    static final int VERSION = 123;
 
     private Migrations() {}
 
@@ -975,6 +975,12 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_ai_approval(approval_id VARCHAR(32) NOT NULL,owner_id VARCHAR(32) NOT NULL,record_id VARCHAR(32) NOT NULL,envelope TEXT NOT NULL,source_fields TEXT NOT NULL,state VARCHAR(12) NOT NULL,created_at BIGINT NOT NULL,updated_at BIGINT NOT NULL,PRIMARY KEY(approval_id,owner_id))");
             db.update("CREATE INDEX IF NOT EXISTS os_ai_approval_updated ON os_ai_approval(updated_at)");
             db.update("INSERT INTO os_migration(version,name) VALUES(122,?)", "approval assistant conversations");
+        }
+        if (version < 123) {
+            addColumn(db, "os_inbound_mailbox", "authserv_id", "VARCHAR(253) NOT NULL DEFAULT ''");
+            db.update("CREATE TABLE IF NOT EXISTS os_inbound_mail_ignored(mailbox_id VARCHAR(32) NOT NULL,delivery_id VARCHAR(160) NOT NULL,reason VARCHAR(32) NOT NULL,sender VARCHAR(254) NOT NULL,created_at BIGINT NOT NULL,PRIMARY KEY(mailbox_id,delivery_id))");
+            db.update("CREATE INDEX IF NOT EXISTS os_inbound_mail_ignored_created ON os_inbound_mail_ignored(created_at)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(123,?)", "raw inbound mail parsing");
         }
     }
 

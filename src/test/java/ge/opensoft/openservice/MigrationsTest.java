@@ -1564,6 +1564,13 @@ class MigrationsTest {
     }
 
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void rawInboundMailUpgradeKeepsGatewayMailboxes(boolean postgres)throws Exception{
+        var env=configuration(postgres);String mailbox;
+        try(var db=new Store(env).open()){PlatformFoundationTest.bind(db);Service.createAccount(db,Values.map("name","RawUpgradeGateway","role","agent","password",WorkflowSupport.PASSWORD));String gateway=RecordAccess.owner(db,"RawUpgradeGateway");db.update("UPDATE os_user SET api_only=1 WHERE user_id=?",gateway);mailbox=Values.object(InboundMail.configure(db,"",Values.map("revision",0,"address","raw-upgrade@opensoft.test","sender_domain","example.test","gateway_username","RawUpgradeGateway","active",true)).get("mailbox")).get("mailbox_id").toString();db.update("DROP TABLE os_inbound_mail_ignored");db.update("ALTER TABLE os_inbound_mailbox DROP COLUMN authserv_id");db.update("DELETE FROM os_migration WHERE version>=123");db.connection.commit();}
+        for(int n=0;n<2;n++)try(var db=new Store(env).open()){PlatformFoundationTest.bind(db);var p=InboundMail.adminPage(db,mailbox);var saved=Values.object(p.get("mailbox"));assertEquals("",saved.get("authserv_id"));assertEquals("raw-upgrade@opensoft.test",saved.get("address"));assertEquals(1,((Number)saved.get("active")).intValue());assertTrue(Values.objects(p.get("ignored")).isEmpty());assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));}
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void inboundMailUpgradeRetainsRequestThreads(boolean postgres)throws Exception{
         var env=configuration(postgres);var store=new Store(env);String retained,mailbox,record,thread,gateway;
         try(var db=store.open()){PlatformFoundationTest.bind(db);retained=Service.create(db,"incident",Values.map("short_description","Retained before mail upgrade"),"admin").get("sys_id").toString();db.update("DROP TABLE os_inbound_mail_receipt");db.update("DROP TABLE os_inbound_mail_thread");db.update("DROP TABLE os_inbound_mailbox");db.update("DELETE FROM os_migration WHERE version>=72");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_inbound_mailbox"));db.connection.rollback();assertEquals(71,db.count("SELECT MAX(version) FROM os_migration"));}

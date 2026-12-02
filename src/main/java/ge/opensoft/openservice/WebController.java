@@ -476,6 +476,8 @@ public class WebController {
             return api?json(map("result",result),200):view(c,"incident-triage",map("table","incident","page",result,"triagePath",path,"incidentId",id));
         }
 
+        Matcher rawInbound=Pattern.compile("/api/openservice/inbound-mail/([0-9a-f]{32})/raw").matcher(path);
+        if(rawInbound.matches()){method(method,"POST");c.noQuery();c.uniqueQuery();return json(map("result",RawInboundMail.receive(c.db,c.user,rawInbound.group(1),c.http.getContentType(),c.http.getInputStream().readNBytes(RawInboundMail.MAX_BYTES+1))),200);}
         Matcher inbound=Pattern.compile("/api/openservice/inbound-mail/([0-9a-f]{32})").matcher(path);
         if(inbound.matches()){method(method,"POST");c.noQuery();c.uniqueQuery();return json(map("result",InboundMail.submit(c.db,c.user,inbound.group(1),body(c))),200);}
         Matcher mailbox=Pattern.compile("/(?:admin/inbound-mail|api/openservice/inbound-mailboxes)(?:/(new|[0-9a-f]{32}))?").matcher(path);

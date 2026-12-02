@@ -1,5 +1,27 @@
 # ServiceNow compatibility ledger
 
+## Raw inbound mail, 2 December 2026
+
+**OS-DISC-INBOUND-MAIL-02, implemented** (blueprint integration and notification sections; OS-PARITY-03/05/08). Brazil inbound email processing (pages updated 10 September 2026, retrieved 2026-12-02):
+- classifies mail as forward, reply or new, in that order;
+- matches replies by watermark, reply prefix with record number, or `In-Reply-To`;
+- cuts reply text at separators;
+- ignores configured headers, senders and subjects, and duplicate Message-IDs.
+
+OpenService now offers, for each inbound mailbox:
+- raw `message/rfc822` intake from the organisation's mail server, trusted only on a DMARC pass in the topmost `Authentication-Results` header from the configured server;
+- the same classification order, with the default prefixes and separators, over the sender's own threads;
+- the default ignore lists, plus loops, bulk mail and unknown or unauthenticated senders, each recorded with a reason and shown to the administrator for 30 days;
+- idempotent redelivery by Message-ID.
+
+Deliberate differences:
+- sender authentication is required, and unknown senders are not run as Guest;
+- the lists are fixed, not configurable;
+- no attachments, reprocessing or Outlook `thread-index`;
+- an 8,000-character text limit.
+
+New gaps: OS-DISC-INBOUND-MAIL-03 (attachments, missing/P2) and OS-DISC-INBOUND-MAIL-04 (configurable lists and reprocessing, missing/P3). Inbound bounce linking was merged into ADOPT-07. Not found: the old watermark page (404) and any Brazil topic on inbound SPF, DKIM or DMARC. [Operator guide](raw-inbound-mail.md)
+
 ## Approval assistant with confirmed decisions, 1 December 2026
 
 **OS-AI-APR-01, implemented** (blueprint approvals and AI sections; OS-PARITY-02/06/08; OS-AI-001/002/003). Brazil Otto for Employee Experience (updated 10 September 2026, retrieved 2026-12-01) lets approvers check their approvals in a conversation and approve or reject in the chat, with request, requested item and case summarization skills for approvals. Default approval types are catalog request, change request and knowledge article approvals. The page does not document roles, confirmation prompts, comments or the record outcome.
