@@ -8,6 +8,7 @@ import static ge.opensoft.openservice.WorkflowSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 /** An outage on a published service reaches the employees who follow its offerings, and staff can narrow it. */
 final class ServiceOfferingsAcceptance {
@@ -229,5 +230,55 @@ final class ServiceOfferingsAcceptance {
         try (var db = h.store.open()) {
             assertEquals(100, db.count("SELECT COUNT(*) FROM os_outage_affected WHERE outage_id=?", outage));
         }
+    }
+
+    /** The staff form keeps an offering's link when its parent service is no longer published. */
+    static void unpublishedParent(WorkflowSupport h) throws Exception {
+        var t = new ServiceOfferingsAcceptance(h);
+        String parent = ServiceOutagesAcceptance.ci(h), offering = ServiceOutagesAcceptance.ci(h);
+        t.settings(parent, body(0, "Parent", true, null));
+        t.settings(offering, body(0, "Child", true, parent));
+        t.settings(parent, body(1, "Parent", false, null));
+        String page = html(h.get("/record/cmdb_ci/" + offering + "/outages", auth("admin")));
+        int start = page.indexOf("id=\"status-offering-of\"");
+        assertTrue(start >= 0, page);
+        String select = page.substring(start, page.indexOf("</select>", start));
+        // A browser submits the selected option, or the first one when none is selected.
+        var options = Pattern.compile("<option value=\"([^\"]*)\"([^>]*)>").matcher(select);
+        String first = null, chosen = null;
+        while (options.find()) {
+            if (first == null) first = options.group(1);
+            if (options.group(2).contains("selected")) chosen = options.group(1);
+        }
+        String submitted = chosen == null ? first : chosen;
+        var saved = h.protectedForm("/record/cmdb_ci/" + offering + "/status-page",
+                map("revision", 1, "label", "Child", "published", "true", "details", "true", "offering_of", submitted), auth("admin"));
+        assertEquals(302, saved.statusCode(), html(saved));
+        var status = object(result(h.get(ServiceOutagesAcceptance.api(offering), auth("admin"))).get("status_page"));
+        assertEquals(parent, status.get("offering_of"), "re-saving the form unchanged must not unlink the offering");
+        assertEquals(parent, chosen, select);
+    }
+
+    /** An inherited entry shows its summary only where the service that recorded it publishes summaries. */
+    static void hiddenParentSummaries(WorkflowSupport h) throws Exception {
+        var t = new ServiceOfferingsAcceptance(h);
+        h.account(READER, "reader");
+        h.account(OPERATOR, "agent");
+        String parent = ServiceOutagesAcceptance.ci(h), offering = ServiceOutagesAcceptance.ci(h);
+        var hidden = body(0, "Quiet parent", true, null);
+        hidden.put("details", false);
+        t.settings(parent, hidden);
+        t.settings(offering, body(0, "Open child", true, parent));
+        long now = System.currentTimeMillis();
+        t.outage(parent, "outage", now - 600_000, 0, "Internal parent summary");
+        t.outage(offering, "degradation", now - 300_000, 0, "Child summary");
+        var entries = objects(t.view(offering, READER).get("entries"));
+        assertEquals(Map.of("outage", "", "degradation", "Child summary"),
+                Map.of(entries.get(0).get("kind"), entries.get(0).get("message"), entries.get(1).get("kind"), entries.get(1).get("message")),
+                "the service page hides the parent's summary");
+        var current = objects(result(h.get(BOARD, auth(READER))).get("current")).stream().filter(row -> row.get("record_id").equals(offering)).toList();
+        assertEquals(2, current.size(), current.toString());
+        for (var row : current)
+            assertEquals(row.get("kind").equals("outage") ? "" : "Child summary", row.get("message"), "the board hides the parent's summary");
     }
 }

@@ -286,6 +286,8 @@ abstract class WorkflowSupport {
     @Test void serviceStatusEndedLimit() throws Exception { ServiceStatusAcceptance.endedLimit(this); }
     @Test void serviceOfferingsJourney() throws Exception { ServiceOfferingsAcceptance.run(this); }
     @Test void serviceOfferingsCapacity() throws Exception { ServiceOfferingsAcceptance.capacity(this); }
+    @Test void serviceOfferingsUnpublishedParent() throws Exception { ServiceOfferingsAcceptance.unpublishedParent(this); }
+    @Test void serviceOfferingsHiddenParentSummaries() throws Exception { ServiceOfferingsAcceptance.hiddenParentSummaries(this); }
     @Test void approvalDuties() throws Exception { ApprovalDutiesAcceptance.run(this); }
     @Test void approvalDutiesPreviewLimits() throws Exception { ApprovalDutiesAcceptance.previewLimits(this); }
     @Test void typedRelationshipsRun() throws Exception { TypedRelationshipsAcceptance.run(this); }
@@ -314,6 +316,8 @@ abstract class WorkflowSupport {
     @Test void rawInboundMailRun() throws Exception { RawInboundMailAcceptance.run(this); }
     @Test void rawInboundMailIgnored() throws Exception { RawInboundMailAcceptance.ignored(this); }
     @Test void rawInboundMailBoundaries() throws Exception { RawInboundMailAcceptance.boundaries(this); }
+    @Test void rawInboundMailQuotes() throws Exception { RawInboundMailAcceptance.quotes(this); }
+    @Test void rawInboundMailRedelivery() throws Exception { RawInboundMailAcceptance.redelivery(this); }
     @Test void assetCustodyRun() throws Exception { AssetCustodyAcceptance.run(this); }
     @Test void assetCustodyBoundaries() throws Exception { AssetCustodyAcceptance.boundaries(this); }
     @Test void assetCustodyIdentity() throws Exception { AssetCustodyAcceptance.identity(this); }

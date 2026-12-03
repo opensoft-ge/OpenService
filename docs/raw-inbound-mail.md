@@ -40,9 +40,9 @@ Messages are checked in this order:
    A reply comments on the request or answers the incident, exactly like a gateway reply. A reference to someone else's thread is never followed.
 4. **New**: anything else opens a new request for the sender.
 
-Before acting, OpenService cuts the text at the first reply separator: `-----Original Message-----`, the Outlook `_____` line followed by `From:`, or an "On … wrote:" line. It also drops trailing lines quoted with `>`. It prefers the plain-text part and otherwise strips the tags from the first HTML part. Attachments are not read.
+Before acting, OpenService cuts the text at the first reply separator: `-----Original Message-----`, the Outlook `_____` line followed by `From:`, or an "On … wrote:" line. It also drops the trailing block of lines quoted with `>`, including blank lines between them; answers written between quoted lines are kept with the quotes. It prefers the plain-text part and otherwise strips the tags from the first HTML part. Attachments are not read.
 
-The Message-ID identifies a delivery, so a mail server may redeliver freely. A repeated message returns `duplicate: true` and changes nothing, whether it acted or was ignored.
+The Message-ID identifies a delivery, so a mail server may redeliver freely. A repeated message returns `duplicate: true` and changes nothing, whether it acted or was ignored. A message that acted is not classified again, so it returns the same `record` and `thread_id` even after the mailbox settings change.
 
 ## Results and limits
 
@@ -51,7 +51,7 @@ The response is `{"result": {...}}` with `outcome` set to `new`, `reply`, `forwa
 | Status | Meaning |
 |---|---|
 | 200 | Classified: acted on, ignored or recognised as a duplicate |
-| 400 | No Message-ID, no single From address, unparseable headers, or query parameters |
+| 400 | No Message-ID, no single From address with a domain, unparseable headers, or query parameters |
 | 401 | Missing or invalid key |
 | 403 | The key's account is not this active mailbox's gateway, or the key is not a write key for `sc_request`. A `text/plain` or form body also needs the browser CSRF token. |
 | 404 | Unknown mailbox |

@@ -32,6 +32,14 @@ final class RawInboundMailAcceptance {
         new RawInboundMailAcceptance(h).limits();
     }
 
+    static void quotes(WorkflowSupport h) throws Exception {
+        new RawInboundMailAcceptance(h).inlineAnswers();
+    }
+
+    static void redelivery(WorkflowSupport h) throws Exception {
+        new RawInboundMailAcceptance(h).redeliveredAfterChange();
+    }
+
     static String mail(String headers, String from, String subject, String body) {
         return headers + "From: Mail Sender <" + from + ">\r\nTo: help@opensoft.test\r\nSubject: " + subject
                 + "\r\nMessage-ID: <" + id() + "@mail.example.test>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
@@ -238,6 +246,14 @@ final class RawInboundMailAcceptance {
         assertEquals(400, post(ok.replaceFirst("From: [^\r]+\r\n", "")).statusCode());
         assertEquals(400, post(ok.replaceFirst("From: [^\r]+\r\n", "From: a@example.test, b@example.test\r\n")).statusCode());
         assertEquals(400, post(ok.replaceFirst("From: [^\r]+\r\n", "From: <<<\r\n")).statusCode());
+        // A From without a domain, or an empty group, is not one sender address.
+        for (String from : List.of("From: alice\r\n", "From: undisclosed-recipients:;\r\n")) {
+            var response = post(ok.replaceFirst("From: [^\r]+\r\n", from));
+            assertEquals(400, response.statusCode(), from + html(response));
+            assertTrue(html(response).contains("The message needs one From address"), html(response));
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM os_inbound_mail_receipt WHERE mailbox_id=?", ids[0]));
+        assertEquals(0, count("SELECT COUNT(*) FROM os_inbound_mail_ignored WHERE mailbox_id=?", ids[0]));
         assertEquals(403, h.request("POST", path(), ok.getBytes(StandardCharsets.UTF_8), "message/rfc822", auth("MailGateway")).statusCode());
         assertEquals(401, h.request("POST", path(), ok.getBytes(StandardCharsets.UTF_8), "message/rfc822", null).statusCode());
         assertEquals(401, h.request("POST", path(), ok.getBytes(StandardCharsets.UTF_8), "message/rfc822", "Bearer " + ids[1] + "x").statusCode());
@@ -261,5 +277,29 @@ final class RawInboundMailAcceptance {
         var inactive = InboundMailAcceptance.settings(((Number) object(result(h.get(InboundMailAcceptance.config(ids[0]), auth("admin"))).get("mailbox")).get("revision")).intValue(), false);
         assertEquals(200, h.json("POST", InboundMailAcceptance.config(ids[0]), inactive, auth("admin")).statusCode());
         assertEquals(403, post(ok).statusCode(), "an inactive mailbox refuses raw mail");
+    }
+
+    /** Only a trailing block of ">" quotes is removed; answers written between quotes are kept. */
+    private void inlineAnswers() throws Exception {
+        ids = InboundMailAcceptance.setup(h);
+        configure("mx.example.test");
+        var inline = raw(mail("Printer", "Thanks, answers inline.\n> Which floor?\nThird floor.\n> Which printer?\nThe one by the lifts."));
+        assertEquals("Thanks, answers inline.\n> Which floor?\nThird floor.\n> Which printer?\nThe one by the lifts.", request(inline).get("description"));
+        assertEquals("Reply", request(raw(mail("Trailing", "Reply\n> old\n>\n\n> older"))).get("description"));
+    }
+
+    /** A redelivered accepted message stays a duplicate even after the mailbox settings change. */
+    private void redeliveredAfterChange() throws Exception {
+        ids = InboundMailAcceptance.setup(h);
+        configure("mx.example.test");
+        String message = mail("Monitor", "My monitor is dark");
+        var first = raw(message);
+        assertEquals("new", first.get("outcome"));
+        configure("mx2.example.test");
+        var again = raw(message);
+        assertEquals(true, again.get("duplicate"), again.toString());
+        assertEquals(object(first.get("record")).get("sys_id"), object(again.get("record")).get("sys_id"));
+        assertEquals(first.get("thread_id"), again.get("thread_id"));
+        assertEquals(0, count("SELECT COUNT(*) FROM os_inbound_mail_ignored WHERE mailbox_id=?", ids[0]));
     }
 }

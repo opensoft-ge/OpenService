@@ -14,6 +14,9 @@ final class ServiceStatus {
     static final long DAY = ServiceOutages.DAY;
     /** Outages recorded on an item, plus those recorded on its parent service that list it as an affected offering; bind the id twice. */
     static final String AFFECTING = "(record_id=? OR outage_id IN (SELECT outage_id FROM os_outage_affected WHERE record_id=?))";
+    /** Entries affecting an item, each with whether the service that recorded it shows summaries; bind the id twice. */
+    private static final String ENTRIES = "SELECT *,COALESCE((SELECT details FROM os_status_service s WHERE s.record_id=os_ci_outage.record_id),0)"
+            + " AS recorded_details FROM os_ci_outage WHERE " + AFFECTING;
     private static final Map<String, Integer> RANK = Map.of("no_issues", 0, "planned", 1, "degradation", 2, "outage", 3);
     static final Map<String, String> LABELS = Map.of("no_issues", "No issues", "planned", "Planned maintenance",
             "degradation", "Service degradation", "outage", "Outage");
@@ -44,12 +47,12 @@ final class ServiceStatus {
         return map("record_id", service.get("record_id"), "service", service.get("label"), "kind", row.get("kind"),
                 "kind_label", LABELS.get(row.get("kind")), "status", ServiceOutages.status(row, now),
                 "begin", ServiceOutages.stamp(number(row, "begin_ms")), "end", end == 0 ? "" : ServiceOutages.stamp(end),
-                // The summary is staff-authored; it is shown only where an administrator chose to publish details.
-                "message", number(service, "details") == 1 ? row.get("summary") : "");
+                // The summary is staff-authored; it is shown only where an administrator chose to publish details, here and on the service that recorded it.
+                "message", number(service, "details") == 1 && number(row, "recorded_details") == 1 ? row.get("summary") : "");
     }
 
     private static List<Map<String, Object>> open(Store.Db db, Object id, long now) throws SQLException {
-        return db.all("SELECT * FROM os_ci_outage WHERE " + AFFECTING + " AND cancelled=0 AND (end_ms=0 OR end_ms>?) ORDER BY begin_ms,outage_id", id, id, now);
+        return db.all(ENTRIES + " AND cancelled=0 AND (end_ms=0 OR end_ms>?) ORDER BY begin_ms,outage_id", id, id, now);
     }
 
     static Map<String, Object> board(Store.Db db, long now) throws SQLException {
@@ -84,7 +87,7 @@ final class ServiceStatus {
         }
         var entries = new ArrayList<Map<String, Object>>();
         // Every ongoing entry (at most 1000 per item), then separate limits for ended and upcoming ones so neither pushes out the other.
-        String visible = "SELECT * FROM os_ci_outage WHERE " + AFFECTING + " AND cancelled=0 AND begin_ms";
+        String visible = ENTRIES + " AND cancelled=0 AND begin_ms";
         for (var row : db.all("SELECT * FROM (" + visible + "<=? AND (end_ms=0 OR end_ms>?)) ongoing UNION ALL SELECT * FROM ("
                 + visible + "<=? AND end_ms>? AND end_ms<=? ORDER BY begin_ms DESC,outage_id LIMIT 100) ended UNION ALL SELECT * FROM ("
                 + visible + ">? AND (end_ms=0 OR end_ms>?) ORDER BY begin_ms,outage_id LIMIT 100) upcoming ORDER BY begin_ms DESC,outage_id",
@@ -120,7 +123,9 @@ final class ServiceStatus {
         row.put("followers", db.count("SELECT COUNT(*) FROM os_status_subscription WHERE record_id=?", id));
         row.put("offerings", db.all("SELECT record_id,label FROM os_status_service WHERE parent_id=? ORDER BY label,record_id", id));
         // A parent must be a published service that is not itself an offering: Brazil offerings sit one level under a service.
-        row.put("parents", db.all("SELECT record_id,label FROM os_status_service WHERE published=1 AND parent_id='' AND record_id<>? ORDER BY label,record_id LIMIT 250", id));
+        // The current parent stays listed even when unpublished, so saving the form unchanged keeps the link: 250 published plus it.
+        row.put("parents", db.all("SELECT record_id,label FROM os_status_service WHERE (published=1 AND parent_id='' OR record_id=?) AND record_id<>? ORDER BY label,record_id LIMIT 251",
+                row.get("offering_of"), id));
         return row;
     }
 

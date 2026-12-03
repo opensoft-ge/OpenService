@@ -51,6 +51,7 @@ final class RawInboundMail {
             Address[] from = message.getFrom();
             require(from != null && from.length == 1, "The message needs one From address");
             sender = ((InternetAddress) from[0]).getAddress().toLowerCase(Locale.ROOT);
+            require(sender.contains("@"), "The message needs one From address");
         } catch (MessagingException malformed) {
             throw new Failure(400, "The message could not be read as RFC 5322 mail");
         }
@@ -59,7 +60,11 @@ final class RawInboundMail {
         String delivery = "mid-" + DigestUtils.sha256Hex(messageId);
         var ignored = db.one("SELECT reason FROM os_inbound_mail_ignored WHERE mailbox_id=? AND delivery_id=?", id, delivery);
         if (ignored != null) return map("outcome", "ignored", "reason", ignored.get("reason"), "duplicate", true);
-        String reason = ignore(message, messageId, sender, mailbox, authserv);
+        // A message that already acted stays a duplicate even after the mailbox settings change, so it is not classified again.
+        var receipt = db.one("SELECT r.*,u.user_id FROM os_inbound_mail_receipt r JOIN os_user u ON u.user_id=r.sender_id WHERE r.mailbox_id=?"
+                + " AND r.delivery_id=? AND LOWER(u.email)=? AND u.active=1 AND u.email_verified=1 AND u.role='requester'"
+                + " AND u.password_reset_required=0 AND u.api_only=0", id, delivery, sender);
+        String reason = receipt == null ? ignore(message, messageId, sender, mailbox, authserv) : null;
         String subject = Objects.toString(message.getSubject(), "").strip();
         String raw = "";
         if (reason == null)
@@ -73,8 +78,8 @@ final class RawInboundMail {
         String text = forward ? raw.strip() : reply(raw);
         if (reason == null && text.isEmpty()) reason = "empty";
         if (reason == null && text.length() > 8000) reason = "too_long";
-        Map<String, Object> user = null;
-        if (reason == null) {
+        Map<String, Object> user = receipt;
+        if (reason == null && receipt == null) {
             var users = db.all("SELECT user_id FROM os_user WHERE LOWER(email)=? AND active=1 AND email_verified=1 AND role='requester'"
                     + " AND password_reset_required=0 AND api_only=0", sender);
             if (users.size() != 1) reason = "unknown_sender";
@@ -83,7 +88,8 @@ final class RawInboundMail {
         if (reason != null) return ignored(db, id, delivery, reason, sender);
         String thread = forward ? "" : thread(db, message, subject, text, id, user.get("user_id").toString());
         if (subject.isEmpty()) subject = "Email request";
-        var result = InboundMail.submit(db, caller, id, map("delivery_id", delivery, "recipient", mailbox.get("address"),
+        var result = receipt != null ? InboundMail.duplicate(db, receipt) : InboundMail.submit(db, caller, id, map(
+                "delivery_id", delivery, "recipient", mailbox.get("address"),
                 "sender", sender, "sender_verified", true, "subject", subject.length() > 160 ? subject.substring(0, 160) : subject,
                 "text", text, "thread_id", thread));
         result.put("outcome", forward ? "forward" : thread.isEmpty() ? "new" : "reply");
@@ -135,8 +141,11 @@ final class RawInboundMail {
     private static String reply(String text) {
         var separator = SEPARATOR.matcher(text);
         if (separator.find()) text = text.substring(0, separator.start());
-        // Clients that quote with ">" put the quote after the reply.
-        return Pattern.compile("(?s)\\n>.*\\z").matcher(text).replaceFirst("").strip();
+        // Clients that quote with ">" put the quote after the reply; quotes with answers between them are kept, as is the first line.
+        var lines = text.split("\n");
+        int keep = lines.length;
+        while (keep > 1 && (lines[keep - 1].isBlank() || lines[keep - 1].startsWith(">"))) keep--;
+        return String.join("\n", Arrays.asList(lines).subList(0, keep)).strip();
     }
 
     private static String text(Part part) throws MessagingException, IOException {
