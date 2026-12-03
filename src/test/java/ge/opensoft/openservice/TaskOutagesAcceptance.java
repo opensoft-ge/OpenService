@@ -469,6 +469,47 @@ final class TaskOutagesAcceptance {
         }
     }
 
+    /** Round 4 F1: a create replay matches the record it was made from, so its request identity cannot record onto another record. */
+    static void qaRound4RequestIdentityAcrossRecords(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Request identity item"),
+                first = TypedRelationshipsAcceptance.record(h, "incident", "Request identity first"),
+                second = TypedRelationshipsAcceptance.record(h, "incident", "Request identity second"),
+                third = TypedRelationshipsAcceptance.record(h, "incident", "Request identity third");
+        var body = create(ci, System.currentTimeMillis() - 300_000, "Request identity " + id().substring(0, 8));
+        try {
+            String outage = objects(result(h.json("POST", api("incident", first), body, auth(AGENT))).get("outages")).getFirst().get("outage_id").toString();
+            var same = h.json("POST", api("incident", first), body, auth(AGENT));
+            assertEquals(200, same.statusCode(), () -> "same-record replay: " + new String(same.body()));
+            assertEquals(List.of(outage), outages(result(same)));
+            var other = h.json("POST", api("incident", second), body, auth(AGENT));
+            // The item page's own create exposes its request identity; a task create must not adopt it.
+            var itemBody = ServiceOutagesAcceptance.body("outage", ServiceStatusAcceptance.at(System.currentTimeMillis() - 60_000), "");
+            String itemOutage = ServiceOutagesAcceptance.create(h, ci, "outage", itemBody.get("begin").toString(), "").get("outage_id").toString();
+            var page = result(h.get(ServiceOutagesAcceptance.api(ci), auth("admin")));
+            var taskBody = new LinkedHashMap<>(itemBody);
+            taskBody.remove("record_revision");
+            taskBody.put("ci", ci);
+            taskBody.put("request_id", ServiceOutagesAcceptance.entry(page, itemOutage).get("request_id"));
+            var adopted = h.json("POST", api("incident", third), taskBody, auth(AGENT));
+            long secondLinks, thirdLinks;
+            try (var db = h.store.open()) {
+                secondLinks = db.count("SELECT COUNT(*) FROM os_task_outage WHERE task_id=?", second);
+                thirdLinks = db.count("SELECT COUNT(*) FROM os_task_outage WHERE task_id=?", third);
+            }
+            int secondEvents = events(h, second, "outage.recorded"), thirdEvents = events(h, third, "outage.recorded");
+            assertAll(
+                    () -> assertEquals(409, other.statusCode(), () -> "case 1, replay onto another incident: " + new String(other.body())),
+                    () -> assertEquals(0, secondLinks, "case 1, links on the second incident"),
+                    () -> assertEquals(0, secondEvents, "case 1, outage.recorded events on the second incident"),
+                    () -> assertEquals(409, adopted.statusCode(), () -> "case 2, task create reusing the item page's request identity: " + new String(adopted.body())),
+                    () -> assertEquals(0, thirdLinks, "case 2, links on the third incident"),
+                    () -> assertEquals(0, thirdEvents, "case 2, outage.recorded events on the third incident"));
+        } finally {
+            cancelAll(h, ci);
+        }
+    }
+
     private static String heading(String page) {
         var match = java.util.regex.Pattern.compile("<h1>(.*?)</h1>", java.util.regex.Pattern.DOTALL).matcher(page);
         assertTrue(match.find(), page);

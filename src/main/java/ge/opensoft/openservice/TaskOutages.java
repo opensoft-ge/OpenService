@@ -73,8 +73,12 @@ final class TaskOutages {
             fields.remove("ci");
             // The agent is recording impact from the task, not editing the item, so the item's current revision applies;
             // a replayed request reuses the revision it recorded, so an edit to the item since does not change its evidence.
-            var prior = db.one("SELECT h.detail FROM os_ci_outage o JOIN os_outage_history h ON h.outage_id=o.outage_id AND h.revision=1 WHERE o.record_id=? AND o.request_id=?",
+            var prior = db.one("SELECT o.outage_id,h.detail FROM os_ci_outage o JOIN os_outage_history h ON h.outage_id=o.outage_id AND h.revision=1 WHERE o.record_id=? AND o.request_id=?",
                     ci, WorkJobs.text(body.get("request_id"), 32));
+            // A request identity belongs to the record that recorded it, which may have unlinked the outage since.
+            if (prior != null && db.all("SELECT detail FROM os_event WHERE record_id=? AND action='outage.recorded'", id).stream()
+                    .noneMatch(event -> prior.get("outage_id").equals(object(event.get("detail")).get("outage_id"))))
+                throw new Failure(409, "Request identity already represents different outage evidence");
             fields.put("record_revision", prior == null ? ((Number) Service.record(db, "cmdb_ci", ci).get("revision")).intValue()
                     : object(prior.get("detail")).get("record_revision"));
             outage = ServiceOutages.save(db, ci, fields, now, false).get("outage_id").toString();

@@ -37,7 +37,7 @@ Outages on items the viewer cannot read are never described: they are left out o
 Any query parameter other than `q`, or a `q` over 200 characters, returns 400. An unknown record returns 404.
 
 `POST` the same path with JSON:
-- `{"operation":"create","ci","request_id","kind","begin","end","summary","evidence"}`; any other field returns 400. The outage validation is the same as on the item's outage page. Replaying a `request_id` whose outage has since been cancelled returns 409 and links nothing.
+- `{"operation":"create","ci","request_id","kind","begin","end","summary","evidence"}`; any other field returns 400. The outage validation is the same as on the item's outage page. Replaying a `request_id` whose outage has since been cancelled returns 409 and links nothing. A `request_id` already used on the item page or by another record returns 409 and links nothing; only the record that recorded the outage can replay it, even after unlinking it.
 - `{"operation":"link","outage_id"}` or `{"operation":"unlink","outage_id"}`. Unknown outages return 404, cancelled ones 409, and unlinking an outage that is not linked returns 404.
 
 Each answers with the refreshed page. The browser form posts to `/record/{table}/{sys_id}/outages`. On the item's outage page API, every entry gains `tasks`: `visible` (each with `table`, `sys_id`, `number`, `short_description` and `origin`; a field the viewer may not read is null) and `hidden`, a count.
@@ -72,4 +72,4 @@ Automated evidence: `TaskOutagesAcceptance` (journey and capacity, on SQLite and
 ./mvnw -B '-Dtest=WorkflowTest#taskOutages*,PostgresWorkflowTest#taskOutages*,BrowserTest#taskOutages*,MigrationsTest#taskOutages*' test
 ```
 
-`sh scripts/verify.sh` passed: 35 script tests and 2296 Java tests with 0 failures, errors or skips; repository JaCoCo line 26011/26011, branch 19993/19993, method 1977/1977. Touched files: `TaskOutages` 88/88 lines, 42/42 branches, 5/5 methods; `ServiceOutages` 12/12, 116/116, 10/10; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.
+`sh scripts/verify.sh` passed: 35 script tests and 2298 Java tests with 0 failures, errors or skips; repository JaCoCo line 26014/26014, branch 19997/19997, method 1978/1978. Touched files: `TaskOutages` 91/91 lines, 46/46 branches, 6/6 methods; `ServiceOutages` 12/12, 116/116, 10/10; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.
