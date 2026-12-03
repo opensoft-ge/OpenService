@@ -71,9 +71,13 @@ final class TaskOutages {
             String ci = WorkJobs.text(body.get("ci"), 32);
             var fields = new LinkedHashMap<>(body);
             fields.remove("ci");
-            // The agent is recording impact from the task, not editing the item, so the item's current revision applies.
-            fields.put("record_revision", ((Number) Service.record(db, "cmdb_ci", ci).get("revision")).intValue());
-            outage = ServiceOutages.save(db, ci, fields, now).get("outage_id").toString();
+            // The agent is recording impact from the task, not editing the item, so the item's current revision applies;
+            // a replayed request reuses the revision it recorded, so an edit to the item since does not change its evidence.
+            var prior = db.one("SELECT h.detail FROM os_ci_outage o JOIN os_outage_history h ON h.outage_id=o.outage_id AND h.revision=1 WHERE o.record_id=? AND o.request_id=?",
+                    ci, WorkJobs.text(body.get("request_id"), 32));
+            fields.put("record_revision", prior == null ? ((Number) Service.record(db, "cmdb_ci", ci).get("revision")).intValue()
+                    : object(prior.get("detail")).get("record_revision"));
+            outage = ServiceOutages.save(db, ci, fields, now, false).get("outage_id").toString();
             action = "outage.recorded";
         } else {
             require(body.keySet().equals(Set.of("operation", "outage_id")), "Choose the outage entry only");

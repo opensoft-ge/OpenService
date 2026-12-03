@@ -11,7 +11,7 @@ An agent working an incident, problem or change records the outage it describes 
 
 The outage is stored on the configuration item exactly as if it had been recorded there: it appears in the item's outage history and recorded availability, on its employee status page if published, and on any offerings that inherit it. Followers get the same start, end and withdrawal notices. The record shows the link as **recorded from this record**, and its history gains an `outage.recorded` event.
 
-Submitting the same form twice records one outage and one link: the form carries a request identity.
+Submitting the same form twice records one outage and one link: the form carries a request identity. This holds even if the item was edited in between.
 
 ## Link an outage already recorded
 
@@ -72,4 +72,4 @@ Automated evidence: `TaskOutagesAcceptance` (journey and capacity, on SQLite and
 ./mvnw -B '-Dtest=WorkflowTest#taskOutages*,PostgresWorkflowTest#taskOutages*,BrowserTest#taskOutages*,MigrationsTest#taskOutages*' test
 ```
 
-`sh scripts/verify.sh` passed: 35 script tests and 2294 Java tests with 0 failures, errors or skips; repository JaCoCo line 26007/26007, branch 19989/19989, method 1976/1976. Touched files: `TaskOutages` 85/85 lines, 40/40 branches, 5/5 methods; `ServiceOutages` 11/11, 114/114, 9/9; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.
+`sh scripts/verify.sh` passed: 35 script tests and 2296 Java tests with 0 failures, errors or skips; repository JaCoCo line 26011/26011, branch 19993/19993, method 1977/1977. Touched files: `TaskOutages` 88/88 lines, 42/42 branches, 5/5 methods; `ServiceOutages` 12/12, 116/116, 10/10; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.

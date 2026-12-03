@@ -442,6 +442,33 @@ final class TaskOutagesAcceptance {
         }
     }
 
+    /** Round 3 F1: replaying an identical create after the item was edited returns the same outage, not a 409. */
+    static void qaRound3ReplayAfterItemEdit(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Replay edit item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "Replay after edit"),
+                summary = "Replay edit " + id().substring(0, 8);
+        var body = create(ci, System.currentTimeMillis() - 300_000, summary);
+        try {
+            String outage = objects(result(h.json("POST", api("incident", incident), body, auth(AGENT))).get("outages")).getFirst().get("outage_id").toString();
+            result(h.json("PATCH", "/api/now/table/cmdb_ci/" + ci, map("short_description", "Replay edit item renamed"), auth("admin")));
+            var replay = h.json("POST", api("incident", incident), body, auth(AGENT));
+            assertEquals(200, replay.statusCode(), () -> "replayed create after item edit: " + new String(replay.body()));
+            assertEquals(List.of(outage), outages(result(replay)));
+            try (var db = h.store.open()) {
+                assertEquals(1, db.count("SELECT COUNT(*) FROM os_ci_outage WHERE record_id=? AND summary=?", ci, summary), "outages for the summary");
+                assertEquals(1, db.count("SELECT COUNT(*) FROM os_task_outage WHERE task_id=?", incident), "links on the incident");
+            }
+            assertEquals(1, events(h, incident, "outage.recorded"), "outage.recorded events");
+            var different = new LinkedHashMap<>(body);
+            different.put("summary", summary + " changed");
+            var conflict = h.json("POST", api("incident", incident), different, auth(AGENT));
+            assertEquals(409, conflict.statusCode(), () -> "same request with different summary: " + new String(conflict.body()));
+        } finally {
+            cancelAll(h, ci);
+        }
+    }
+
     private static String heading(String page) {
         var match = java.util.regex.Pattern.compile("<h1>(.*?)</h1>", java.util.regex.Pattern.DOTALL).matcher(page);
         assertTrue(match.find(), page);
