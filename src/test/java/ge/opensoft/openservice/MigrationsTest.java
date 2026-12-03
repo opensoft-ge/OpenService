@@ -1564,6 +1564,27 @@ class MigrationsTest {
     }
 
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void taskOutagesUpgradeKeepsOutagesUnlinked(boolean postgres)throws Exception{
+        var env=configuration(postgres);String ci,incident,outage;
+        try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            ci=Service.create(db,"cmdb_ci",Values.map("short_description","Upgraded payroll portal"),"admin").get("sys_id").toString();
+            incident=Service.create(db,"incident",Values.map("short_description","Upgraded payslip incident"),"admin").get("sys_id").toString();
+            outage=ServiceOutages.save(db,ci,ServiceOutagesAcceptance.body("outage",ServiceStatusAcceptance.at(System.currentTimeMillis()-60_000),""),System.currentTimeMillis()).get("outage_id").toString();
+            db.update("DROP TABLE os_task_outage");
+            db.update("DELETE FROM os_migration WHERE version>=125");
+            db.connection.commit();
+        }
+        for(int n=0;n<2;n++)try(var db=new Store(env).open()){
+            PlatformFoundationTest.bind(db);
+            var page=TaskOutages.page(db,"incident",incident,java.util.Map.of(),System.currentTimeMillis());
+            assertTrue(Values.objects(page.get("outages")).isEmpty());
+            assertTrue(Values.objects(page.get("open")).stream().anyMatch(row->row.get("outage_id").equals(outage)));
+            assertEquals(1,db.count("SELECT COUNT(*) FROM os_migration WHERE version=125"));
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void serviceOfferingsUpgradeKeepsPublishedServicesStandalone(boolean postgres)throws Exception{
         var env=configuration(postgres);String ci,outage;
         try(var db=new Store(env).open()){
@@ -1633,7 +1654,7 @@ class MigrationsTest {
     @ParameterizedTest @ValueSource(booleans={false,true})
     void outageUpgradeRetainsRecoveryAndEvidence(boolean postgres)throws Exception {
         var env=configuration(postgres);var store=new Store(env);String ci,retained,outage;
-        try(var db=store.open()){PlatformFoundationTest.bind(db);retained=Service.create(db,"incident",Values.map("short_description","Retained before outage upgrade"),"admin").get("sys_id").toString();ci=Service.create(db,"cmdb_ci",Values.map("short_description","Retained availability CI"),"admin").get("sys_id").toString();db.update("DROP TABLE os_outage_affected");db.update("DROP TABLE os_outage_history");db.update("DROP TABLE os_ci_outage");db.update("DELETE FROM os_migration WHERE version>=76");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_ci_outage"));db.connection.rollback();assertEquals(75,db.count("SELECT MAX(version) FROM os_migration"));}
+        try(var db=store.open()){PlatformFoundationTest.bind(db);retained=Service.create(db,"incident",Values.map("short_description","Retained before outage upgrade"),"admin").get("sys_id").toString();ci=Service.create(db,"cmdb_ci",Values.map("short_description","Retained availability CI"),"admin").get("sys_id").toString();db.update("DROP TABLE os_task_outage");db.update("DROP TABLE os_outage_affected");db.update("DROP TABLE os_outage_history");db.update("DROP TABLE os_ci_outage");db.update("DELETE FROM os_migration WHERE version>=76");db.connection.commit();Migrations.apply(db);assertEquals(0,db.count("SELECT COUNT(*) FROM os_ci_outage"));db.connection.rollback();assertEquals(75,db.count("SELECT MAX(version) FROM os_migration"));}
         store=new Store(env);try(var db=store.open()){PlatformFoundationTest.bind(db);var body=ServiceOutagesAcceptance.body("outage",ServiceOutagesAcceptance.at(0),"");outage=ServiceOutages.save(db,ci,body,System.currentTimeMillis()).get("outage_id").toString();db.connection.commit();}
         store=new Store(env);try(var db=store.open()){PlatformFoundationTest.bind(db);assertEquals("ongoing",ServiceOutagesAcceptance.entry(ServiceOutages.page(db,ci,java.util.Map.of(),System.currentTimeMillis()),outage).get("status"));ServiceOutages.save(db,ci,Values.map("operation","close","record_revision",0,"outage_id",outage,"revision",1,"end",ServiceOutagesAcceptance.at(50),"evidence","Retained recovery evidence"),System.currentTimeMillis());db.connection.commit();}
         for(int n=0;n<2;n++){store=new Store(env);try(var db=store.open()){PlatformFoundationTest.bind(db);assertEquals("Retained before outage upgrade",Values.object(Service.readRecord(db,"incident",retained).get("data")).get("short_description"));var page=ServiceOutages.page(db,ci,java.util.Map.of("start",ServiceOutagesAcceptance.at(0),"end",ServiceOutagesAcceptance.at(100)),System.currentTimeMillis());assertEquals("50.0000",Values.object(page.get("report")).get("recorded_availability"));var entry=ServiceOutagesAcceptance.entry(page,outage);assertEquals("ended",entry.get("status"));assertEquals(2,Values.objects(entry.get("history")).size());assertEquals("Retained recovery evidence",Values.object(Values.objects(entry.get("history")).getFirst().get("detail")).get("evidence"));assertEquals(2,db.count("SELECT COUNT(*) FROM os_event WHERE record_id=? AND action LIKE 'outage.%'",ci));assertEquals(Migrations.VERSION,db.count("SELECT MAX(version) FROM os_migration"));}}

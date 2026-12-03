@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 /** Ordered, transactional upgrades. The caller commits schema and bootstrap data together. */
 final class Migrations {
-    static final int VERSION = 124;
+    static final int VERSION = 125;
 
     private Migrations() {}
 
@@ -988,6 +988,11 @@ final class Migrations {
             db.update("CREATE TABLE IF NOT EXISTS os_outage_affected(outage_id VARCHAR(32) NOT NULL REFERENCES os_ci_outage(outage_id),record_id VARCHAR(32) NOT NULL REFERENCES os_record(sys_id),PRIMARY KEY(outage_id,record_id))");
             db.update("CREATE INDEX IF NOT EXISTS os_outage_affected_record ON os_outage_affected(record_id)");
             db.update("INSERT INTO os_migration(version,name) VALUES(124,?)", "service offerings affected by their service's outages");
+        }
+        if (version < 125) {
+            db.update("CREATE TABLE IF NOT EXISTS os_task_outage(outage_id VARCHAR(32) NOT NULL REFERENCES os_ci_outage(outage_id),task_id VARCHAR(32) NOT NULL REFERENCES os_record(sys_id),task_table VARCHAR(40) NOT NULL,origin INTEGER NOT NULL,created_at BIGINT NOT NULL,PRIMARY KEY(outage_id,task_id))");
+            db.update("CREATE INDEX IF NOT EXISTS os_task_outage_task ON os_task_outage(task_id)");
+            db.update("INSERT INTO os_migration(version,name) VALUES(125,?)", "outages recorded from and linked to incidents, problems and changes");
         }
     }
 

@@ -1,5 +1,28 @@
 # OpenService adoption roadmap and build order
 
+## Outages recorded from incidents, problems and changes, 3 December 2026
+
+**OS-ITSM-STATUS-04**, implemented (primary workstream 13, secondary 5; OS-PARITY-04/05). An agent working an incident no longer leaves it to record the outage it describes:
+- From an incident, problem or change, the agent searches for the affected item and records the outage. It updates the item's history, the employee status page and followers, just as recording it on the item does.
+- The agent links other records to an outage already recorded, and unlinks them. Duplicates, cancelled outages and the 50 and 200 link limits are refused or ignored safely.
+- Each record lists its outages with their live status; the outage lists its records and counts those the viewer cannot open. [Guide and contract](task-outages.md)
+
+Still open:
+- **OS-ITSM-STATUS-06** (new, missing/P3, WS13 with WS1): Brazil Now Assist agentic workflow "create outages for a change request". It checks for existing outages, uses or asks for the planned dates, creates the outage linked to the change, attaches affected items and links impacted services. Acceptance: from a change with planned dates and an affected item, the assistant proposes one outage. The agent confirms it, and the change and the item list the same outage. A second request finds it instead of creating another. Depends on OS-ITSM-STATUS-04 and the OS-AI-001 assistant.
+- The incident form's Service and Service offering fields (part of OS-PARITY-01 typed service classes), and administrators extending the action to other record tables, stay unscheduled.
+- OS-ITSM-STATUS-03 (email updates), OS-ITSM-STATUS-05 (offering commitments) and the OS-AI-001 status-aware answer remain open.
+
+Selection: OS-ITSM-STATUS-04 was the stated next research and closes the hand-off between incident work (WS5) and service status (WS13) that the offerings round left open. The last rounds were workstreams 13, 14, 7, 15 and 14; two WS13 rounds in a row are allowed because this one finishes the same named journey. Alternatives considered: inbound mail attachments (OS-DISC-INBOUND-MAIL-03, WS10), deferred to the next round; survey reminders (OS-REQ-SURVEY-04, WS14).
+
+This round adds no model action. The change-request outage agent is OS-ITSM-STATUS-06.
+
+Discovery checkpoint (2026-12-03):
+- Release: Brazil Patch 2m with the W48 hotfix remains the latest; Spring Boot 4.2.0 and JDK 27 remain the stack.
+- Read: 9 more Brazil pages: incident creation and affected items, the major incident form, incident creation in Service Operations Workspace, Task-Outage activation, its UI action and domain separation, and the Now Assist change-request outage agent. All were readable; the four Task Outage pages from 2 December were reused.
+- New: OS-ITSM-STATUS-06.
+
+Next research: Brazil inbound email attachment handling for OS-DISC-INBOUND-MAIL-03.
+
 ## Service offerings that inherit their service's outages, 2 December 2026
 
 **OS-ITSM-STATUS-02**, implemented (primary workstream 13, secondary 6; OS-PARITY-01/04/05). An employee who follows only the part of a service they use now learns about an outage on the whole service:

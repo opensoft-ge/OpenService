@@ -109,6 +109,7 @@ class BrowserTest {
     @Test void serviceStatusFollowJourney() throws Exception { ServiceStatusBrowserAcceptance.run(this); }
     @Test void serviceStatusDayMarksWithoutColour() throws Exception { ServiceStatusBrowserAcceptance.dayMarksWithoutColour(this); }
     @Test void serviceStatusOfferings() throws Exception { ServiceStatusBrowserAcceptance.offerings(this); }
+    @Test void taskOutagesFromIncident() throws Exception { TaskOutagesBrowserAcceptance.run(this); }
     @Test void typedRelationshipReviewAndImpactJourney() throws Exception { TypedRelationshipsBrowserAcceptance.run(this); }
     @Test void discoveryReconciliationJourney() throws Exception { DiscoveryReconciliationBrowserAcceptance.run(this); }
     @Test void reviewedIncidentTriageAppliesOneAuthorizedChange() throws Exception { IncidentTriageBrowserAcceptance.run(this); }

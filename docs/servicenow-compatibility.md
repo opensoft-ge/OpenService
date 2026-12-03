@@ -1,5 +1,21 @@
 # ServiceNow compatibility ledger
 
+## Outages from incidents, problems and changes, 3 December 2026
+
+**OS-ITSM-STATUS-04, implemented** (blueprint incident and CMDB outage sections; OS-PARITY-04/05). Brazil Task-Outage Relationship (pages updated 10 September 2026, retrieved 2026-12-02 and 2026-12-03): a many-to-many Task Outage table joins tasks and outages. Create Outage on incident and problem (and change on new instances) opens an outage form with the configuration item, type, begin, end and description, and records the parent task. The outage's Tasks list associates more incidents, problems and changes.
+
+OpenService now offers:
+- an **Outages** page on every incident, problem and change for administrators and agents, recording a new outage on a searched item or linking an ongoing or scheduled one;
+- the outage's linked records on the item's outage page, with those the viewer cannot read counted rather than named;
+- the record's outages with their current status, so recovery recorded on the item shows on every linked record.
+
+Deliberate differences:
+- linking is from the record, not from a Tasks related list on the outage;
+- no administrator extension to other task tables; no domain separation, but record read and update rights apply;
+- limits of 50 outages per record and 200 records per outage.
+
+New gap: OS-ITSM-STATUS-06 (Now Assist agent that creates outages for a change request, missing/P3). [Guide and contract](task-outages.md)
+
 ## Service offerings on the status page, 2 December 2026
 
 **OS-ITSM-STATUS-02, implemented** (blueprint CMDB and service status sections; OS-PARITY-01/04/05). Brazil Service Portfolio Management (pages updated 10 September 2026, retrieved 2026-12-02): an offering refines a parent business or technical service. When an outage is opened against the service, all child offerings are added to its affected items, and staff can remove any of them.
