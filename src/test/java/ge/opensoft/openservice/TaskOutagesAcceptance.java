@@ -244,4 +244,164 @@ final class TaskOutagesAcceptance {
         }
         assertEquals(200, h.json("POST", api("incident", busy), map("operation", "link", "outage_id", last), auth(AGENT)).statusCode());
     }
+
+    // QA round proofs: each creates its own data and restores what it changes.
+
+    private static Map<String, Object> restrict(WorkflowSupport h, String table, String key, Object value) throws Exception {
+        Map<String, Object> original;
+        try (var db = h.store.open()) {
+            original = Service.schema(db, table);
+        }
+        var changed = new LinkedHashMap<>(original);
+        changed.put(key, value);
+        ReferencePickerAcceptance.writeSchema(h, table, changed);
+        return original;
+    }
+
+    private static void cancelAll(WorkflowSupport h, String ci) throws Exception {
+        try (var db = h.store.open()) {
+            db.update("UPDATE os_ci_outage SET cancelled=1 WHERE record_id=?", ci);
+            db.connection.commit();
+        }
+    }
+
+    private static String linkNew(WorkflowSupport h, String table, String task, String ci, String summary) throws Exception {
+        return objects(result(h.json("POST", api(table, task), create(ci, System.currentTimeMillis() - 300_000, summary), auth("admin"))).get("outages"))
+                .getFirst().get("outage_id").toString();
+    }
+
+    /** F1: a configuration item label hidden by a field rule never reaches the agent. */
+    static void qaHiddenCiLabel(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String label = "Hidden label " + id().substring(0, 8);
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", label),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "Label check"),
+                fresh = TypedRelationshipsAcceptance.record(h, "incident", "Label check fresh");
+        linkNew(h, "incident", incident, ci, "Label outage summary");
+        var original = restrict(h, "cmdb_ci", "field_rules", map("short_description", map("type", "string", "read_roles", List.of("admin"))));
+        try {
+            var linked = result(h.get(api("incident", incident), auth(AGENT)));
+            assertEquals("Label outage summary", objects(linked.get("outages")).getFirst().get("summary"));
+            assertFalse(JSON.writeValueAsString(linked.get("outages")).contains(label), "outages[].ci leaks the hidden label");
+            var open = result(h.get(api("incident", fresh), auth(AGENT)));
+            assertFalse(JSON.writeValueAsString(open.get("open")).contains(label), "open[].ci leaks the hidden label");
+            var page = html(h.get("/record/incident/" + incident + "/outages", auth(AGENT)));
+            assertTrue(page.contains("Label outage summary"), page);
+            assertFalse(page.contains(label), "HTML leaks the hidden label");
+            assertFalse(page.contains("null"), "HTML prints null for the hidden label");
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "cmdb_ci", original);
+            cancelAll(h, ci);
+        }
+    }
+
+    /** F2: an incident summary hidden by a field rule never reaches the agent through the item's outage history. */
+    static void qaHiddenTaskSummary(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String summary = "Secret incident " + id().substring(0, 8);
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Summary check item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", summary);
+        String outage = linkNew(h, "incident", incident, ci, "Summary check outage");
+        var original = restrict(h, "incident", "field_rules", map("short_description", map("type", "string", "read_roles", List.of("admin"))));
+        try {
+            var tasks = object(ServiceOutagesAcceptance.entry(result(h.get(ServiceOutagesAcceptance.api(ci), auth(AGENT))), outage).get("tasks"));
+            var visible = objects(tasks.get("visible")).getFirst();
+            assertEquals(List.of("incident", incident, true), List.of(visible.get("table"), visible.get("sys_id"), visible.get("origin")));
+            assertTrue(visible.get("number").toString().startsWith("INC"));
+            assertFalse(JSON.writeValueAsString(tasks).contains(summary), "tasks.visible[] leaks the hidden incident summary");
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+            cancelAll(h, ci);
+        }
+    }
+
+    /** F3: the item search refuses queries longer than 200 characters. */
+    static void qaLongQuery(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String incident = TypedRelationshipsAcceptance.record(h, "incident", "Long query check");
+        assertEquals(400, h.get(api("incident", incident) + "?q=" + "a".repeat(201), auth(AGENT)).statusCode());
+    }
+
+    /** F4: outages on items the viewer cannot read do not use up the linkable list. */
+    static void qaOpenListCrowded(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String readable = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Readable crowded item"),
+                hidden = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Private crowded item"),
+                fresh = TypedRelationshipsAcceptance.record(h, "incident", "Crowded open list");
+        long now = System.currentTimeMillis(), day = 86_400_000L, start = now + 200 * day;
+        String visible, owner;
+        try (var db = h.store.open()) {
+            owner = RecordAccess.owner(db, "admin");
+        }
+        ProblemInvestigationsAcceptance.access(h, "cmdb_ci", hidden, "private", owner);
+        try (var db = h.store.open()) {
+            PlatformFoundationTest.bind(db);
+            visible = ServiceOutages.save(db, readable, ServiceOutagesAcceptance.body("planned", at(start), at(start + 3_600_000)), now).get("outage_id").toString();
+            for (int n = 0; n < 50; n++) {
+                long begin = start + day + n * 3_600_000L;
+                ServiceOutages.save(db, hidden, ServiceOutagesAcceptance.body("planned", at(begin), at(begin + 1_800_000)), now);
+            }
+            db.connection.commit();
+        }
+        try {
+            var open = objects(result(h.get(api("incident", fresh), auth(AGENT))).get("open"));
+            assertFalse(open.stream().anyMatch(row -> row.get("record_id").equals(hidden)));
+            assertTrue(open.stream().anyMatch(row -> row.get("outage_id").equals(visible)), "the readable outage is missing from open");
+        } finally {
+            cancelAll(h, readable);
+            cancelAll(h, hidden);
+        }
+    }
+
+    /** F5: without update rights on configuration items, the record form is not offered. */
+    static void qaCreateFormNeedsItemUpdate(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Update check item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "Update check");
+        var original = restrict(h, "cmdb_ci", "record_roles", map("update", List.of("admin")));
+        try {
+            assertEquals(403, h.json("POST", api("incident", incident), create(ci, System.currentTimeMillis() - 300_000, "Refused"), auth(AGENT)).statusCode());
+            var page = html(h.get("/record/incident/" + incident + "/outages", auth(AGENT)));
+            assertTrue(page.contains("Link an outage already recorded"), page);
+            assertFalse(page.contains("Record an outage from this record"), "the record form is offered to an agent who cannot update items");
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "cmdb_ci", original);
+            cancelAll(h, ci);
+        }
+    }
+
+    /** F6: when every linked record is hidden, the item page does not begin the count with "and". */
+    static void qaAllLinksHidden(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "All hidden item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "All hidden incident"),
+                problem = TypedRelationshipsAcceptance.record(h, "problem", "All hidden problem"),
+                change = TypedRelationshipsAcceptance.record(h, "change_request", "All hidden change");
+        String outage = linkNew(h, "incident", incident, ci, "All hidden outage");
+        result(h.json("POST", api("problem", problem), map("operation", "link", "outage_id", outage), auth("admin")));
+        result(h.json("POST", api("change_request", change), map("operation", "link", "outage_id", outage), auth("admin")));
+        var originals = new LinkedHashMap<String, Map<String, Object>>();
+        try {
+            for (String table : List.of("incident", "problem", "change_request"))
+                originals.put(table, restrict(h, table, "record_roles", map("read", List.of("admin"))));
+            var text = html(h.get("/record/cmdb_ci/" + ci + "/outages", auth(AGENT))).replaceAll("<[^>]+>", "").replaceAll("\\s+", " ");
+            assertTrue(text.contains("Linked records: 3 you cannot open."), () -> text.substring(text.indexOf("Linked records:"), text.indexOf("Linked records:") + 40));
+        } finally {
+            for (var original : originals.entrySet()) ReferencePickerAcceptance.writeSchema(h, original.getKey(), original.getValue());
+            cancelAll(h, ci);
+        }
+    }
+
+    /** F7: the JSON API refuses a csrf key like any other unknown field. */
+    static void qaApiCsrfKey(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Csrf check item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "Csrf check");
+        String outage = ServiceOutagesAcceptance.create(h, ci, "outage", at(System.currentTimeMillis() - 120_000), "").get("outage_id").toString();
+        try {
+            assertEquals(400, h.json("POST", api("incident", incident), map("operation", "link", "outage_id", outage, "csrf", "x"), auth(AGENT)).statusCode());
+        } finally {
+            cancelAll(h, ci);
+        }
+    }
 }

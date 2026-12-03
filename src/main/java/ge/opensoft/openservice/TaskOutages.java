@@ -19,7 +19,7 @@ final class TaskOutages {
             return null; // An outage on an item the viewer cannot read is never described to them.
         }
         return map("outage_id", row.get("outage_id"), "record_id", row.get("record_id"),
-                "ci", object(ci.get("data")).get("short_description"), "kind", row.get("kind"), "summary", row.get("summary"),
+                "ci", FieldAccess.serialize(db, ci).get("short_description"), "kind", row.get("kind"), "summary", row.get("summary"),
                 "status", ServiceOutages.status(row, now), "begin", ServiceOutages.stamp(((Number) row.get("begin_ms")).longValue()),
                 "end", end == 0 ? "" : ServiceOutages.stamp(end), "origin", ((Number) row.get("origin")).intValue() == 1);
     }
@@ -37,20 +37,23 @@ final class TaskOutages {
         }
         // Entries staff may still link: not cancelled, not yet ended, newest first.
         var open = new ArrayList<Map<String, Object>>();
-        for (var row : db.all("SELECT *,0 AS origin FROM os_ci_outage WHERE cancelled=0 AND (end_ms=0 OR end_ms>?) AND outage_id NOT IN (SELECT outage_id FROM os_task_outage WHERE task_id=?) ORDER BY begin_ms DESC,outage_id LIMIT 50", now, id)) {
-            var entry = entry(db, row, now);
-            if (entry != null) open.add(entry);
+        var parameters = new ArrayList<Object>(List.of(now, id));
+        String readable = RecordAccess.filter(db, "o.record_id", parameters); // Unreadable items must not use up the 50 places.
+        for (var row : db.all("SELECT o.*,0 AS origin FROM os_ci_outage o WHERE o.cancelled=0 AND (o.end_ms=0 OR o.end_ms>?) AND o.outage_id NOT IN (SELECT outage_id FROM os_task_outage WHERE task_id=?) AND " + readable + " ORDER BY o.begin_ms DESC,o.outage_id LIMIT 50", parameters.toArray())) {
+            open.add(entry(db, row, now)); // The filter above leaves out unreadable items, so entry() is never null here.
         }
         String query = args.getOrDefault("q", "");
         Object items;
         try {
             items = ReferenceSearch.search(db, "cmdb_ci", map("q", query)).get("items");
         } catch (Failure denied) {
+            if (denied.status != 403) throw denied;
             items = List.of();
         }
+        boolean edit = RecordPolicy.allows(Service.schema(db, table), "update", db.viewerRole);
         return map("task", FieldAccess.serialize(db, item), "table", table, "outages", linked, "hidden_outages", hidden, "open", open, "query", query,
-                "items", items,
-                "can_edit", RecordPolicy.allows(Service.schema(db, table), "update", db.viewerRole),
+                "items", items, "can_edit", edit,
+                "can_record", edit && RecordPolicy.allows(Service.schema(db, "cmdb_ci"), "update", db.viewerRole),
                 "request_id", Values.id(), "now", ServiceOutages.stamp(now));
     }
 
@@ -108,7 +111,7 @@ final class TaskOutages {
         for (var row : db.all("SELECT task_table,task_id,origin FROM os_task_outage WHERE outage_id=? ORDER BY created_at,task_id", outage)) {
             try {
                 var task = Service.readRecord(db, row.get("task_table").toString(), row.get("task_id").toString());
-                var data = object(task.get("data"));
+                var data = FieldAccess.serialize(db, task);
                 visible.add(map("table", row.get("task_table"), "sys_id", row.get("task_id"), "number", data.get("number"),
                         "short_description", data.get("short_description"), "origin", ((Number) row.get("origin")).intValue() == 1));
             } catch (Failure denied) {

@@ -422,7 +422,7 @@ public class WebController {
         Matcher taskOutages=Pattern.compile("/(?:record/(incident|problem|change_request)/([0-9a-f]{32})/outages|api/openservice/task-outages/(incident|problem|change_request)/([0-9a-f]{32}))").matcher(path);
         if(taskOutages.matches()){
             method(method,"GET","POST");c.uniqueQuery();boolean api=path.startsWith("/api/");String table=api?taskOutages.group(3):taskOutages.group(1),id=api?taskOutages.group(4):taskOutages.group(2);Map<String,Object> result;
-            if(method.equals("POST")){c.noQuery();Map<String,Object> input=api?object(body(c)):new LinkedHashMap<String,Object>(c.arguments());input.remove("csrf");result=TaskOutages.save(c.db,table,id,input,System.currentTimeMillis());if(!api)return redirect("/record/"+table+"/"+id+"/outages");}
+            if(method.equals("POST")){c.noQuery();Map<String,Object> input=api?object(body(c)):new LinkedHashMap<String,Object>(c.arguments());if(!api)input.remove("csrf");result=TaskOutages.save(c.db,table,id,input,System.currentTimeMillis());if(!api)return redirect("/record/"+table+"/"+id+"/outages");}
             else result=TaskOutages.page(c.db,table,id,c.arguments(),System.currentTimeMillis());
             return api?json(map("result",result),200):view(c,"task-outages",map("table",table,"page",result,"outagePath","/record/"+table+"/"+id+"/outages"));
         }

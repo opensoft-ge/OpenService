@@ -288,6 +288,13 @@ abstract class WorkflowSupport {
     @Test void serviceOfferingsCapacity() throws Exception { ServiceOfferingsAcceptance.capacity(this); }
     @Test void taskOutagesJourney() throws Exception { TaskOutagesAcceptance.run(this); }
     @Test void taskOutagesCapacity() throws Exception { TaskOutagesAcceptance.capacity(this); }
+    @Test void taskOutagesQaHiddenCiLabel() throws Exception { TaskOutagesAcceptance.qaHiddenCiLabel(this); }
+    @Test void taskOutagesQaHiddenTaskSummary() throws Exception { TaskOutagesAcceptance.qaHiddenTaskSummary(this); }
+    @Test void taskOutagesQaLongQuery() throws Exception { TaskOutagesAcceptance.qaLongQuery(this); }
+    @Test void taskOutagesQaOpenListCrowded() throws Exception { TaskOutagesAcceptance.qaOpenListCrowded(this); }
+    @Test void taskOutagesQaCreateFormNeedsItemUpdate() throws Exception { TaskOutagesAcceptance.qaCreateFormNeedsItemUpdate(this); }
+    @Test void taskOutagesQaAllLinksHidden() throws Exception { TaskOutagesAcceptance.qaAllLinksHidden(this); }
+    @Test void taskOutagesQaApiCsrfKey() throws Exception { TaskOutagesAcceptance.qaApiCsrfKey(this); }
     @Test void serviceOfferingsUnpublishedParent() throws Exception { ServiceOfferingsAcceptance.unpublishedParent(this); }
     @Test void serviceOfferingsHiddenParentSummaries() throws Exception { ServiceOfferingsAcceptance.hiddenParentSummaries(this); }
     @Test void approvalDuties() throws Exception { ApprovalDutiesAcceptance.run(this); }

@@ -22,25 +22,25 @@ Under **Link an outage already recorded**, the page lists up to 50 ongoing or sc
 ## What each side shows
 
 - On the record: each linked outage with its item, summary, type, current status (scheduled, ongoing or ended), begin and end, and whether it was recorded from this record. Recovery is recorded on the item, through **Record recovery or changes on …**; every linked record then shows the outage as ended.
-- On the item's outage page: **Linked records**, by number, marking the one it was recorded from. Records the viewer cannot read are counted ("and 1 you cannot open"), not named.
+- On the item's outage page: **Linked records**, by number, marking the one it was recorded from. Records the viewer cannot read are counted ("and 1 you cannot open", or "3 you cannot open" when none is readable), not named.
 
-Outages on items the viewer cannot read are never described: they are left out of the linkable list, counted on the record ("1 linked outage is on items you cannot open."), and linking one by id is refused. Linking and unlinking need update rights on the record. An agent who can read but not update it sees the links without the forms. Deleting a record removes its links but keeps the outage.
+Outages on items the viewer cannot read are never described: they are left out of the linkable list, counted on the record ("1 linked outage is on items you cannot open."), and linking one by id is refused. Field read rules apply too: an item name or record summary the viewer may not read is left out, and the page names the item "Configuration item". Linking and unlinking need update rights on the record. An agent who can read but not update it sees the links without the forms. Recording an outage also needs update rights on configuration items: without them the record form is not shown and the create operation returns 403. Deleting a record removes its links but keeps the outage.
 
 ## HTTP contract
 
 `GET /api/openservice/task-outages/{incident|problem|change_request}/{sys_id}` returns `result` with:
-- `task` (the record), `table`, `can_edit`, `request_id`, `now`, and `hidden_outages`, the count of linked outages on unreadable items;
-- `outages`: linked entries with `outage_id`, `record_id`, `ci`, `kind`, `summary`, `status`, `begin`, `end` and `origin` (true when recorded from this record);
-- `open`: up to 50 linkable entries in the same shape;
+- `task` (the record), `table`, `can_edit` (update rights on the record), `can_record` (also update rights on configuration items), `request_id`, `now`, and `hidden_outages`, the count of linked outages on unreadable items;
+- `outages`: linked entries with `outage_id`, `record_id`, `ci` (null when the item name is not readable), `kind`, `summary`, `status`, `begin`, `end` and `origin` (true when recorded from this record);
+- `open`: up to 50 linkable entries on readable items, in the same shape;
 - `query` and `items`: configuration items matching the optional `q` (the reference search, 20 results; empty when the viewer cannot search items).
 
-Any query parameter other than `q` returns 400. An unknown record returns 404.
+Any query parameter other than `q`, or a `q` over 200 characters, returns 400. An unknown record returns 404.
 
 `POST` the same path with JSON:
 - `{"operation":"create","ci","request_id","kind","begin","end","summary","evidence"}`; any other field returns 400. The outage validation is the same as on the item's outage page.
 - `{"operation":"link","outage_id"}` or `{"operation":"unlink","outage_id"}`. Unknown outages return 404, cancelled ones 409, and unlinking an outage that is not linked returns 404.
 
-Each answers with the refreshed page. The browser form posts to `/record/{table}/{sys_id}/outages`. On the item's outage page API, every entry gains `tasks`: `visible` (each with `table`, `sys_id`, `number`, `short_description` and `origin`) and `hidden`, a count.
+Each answers with the refreshed page. The browser form posts to `/record/{table}/{sys_id}/outages`. On the item's outage page API, every entry gains `tasks`: `visible` (each with `table`, `sys_id`, `number`, `short_description` and `origin`; a field the viewer may not read is null) and `hidden`, a count.
 
 Schema 125 adds `os_task_outage(outage_id, task_id, task_table, origin, created_at)`; existing outages stay unlinked.
 
@@ -72,4 +72,4 @@ Automated evidence: `TaskOutagesAcceptance` (journey and capacity, on SQLite and
 ./mvnw -B '-Dtest=WorkflowTest#taskOutages*,PostgresWorkflowTest#taskOutages*,BrowserTest#taskOutages*,MigrationsTest#taskOutages*' test
 ```
 
-`sh scripts/verify.sh` passed: 35 script tests and 2276 Java tests with 0 failures, errors or skips; repository JaCoCo line 26002/26002, branch 19983/19983, method 1976/1976. Touched files: `TaskOutages` 80/80 lines, 36/36 branches, 5/5 methods; `ServiceOutages` 11/11, 114/114, 9/9; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3137/3137, 46/46.
+`sh scripts/verify.sh` passed: 35 script tests and 2290 Java tests with 0 failures, errors or skips; repository JaCoCo line 26006/26006, branch 19989/19989, method 1976/1976. Touched files: `TaskOutages` 84/84 lines, 40/40 branches, 5/5 methods; `ServiceOutages` 11/11, 114/114, 9/9; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.
