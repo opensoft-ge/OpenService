@@ -78,7 +78,7 @@ final class TaskOutages {
             // A request identity belongs to the record that recorded it, which may have unlinked the outage since.
             if (prior != null && db.all("SELECT detail FROM os_event WHERE record_id=? AND action='outage.recorded'", id).stream()
                     .noneMatch(event -> prior.get("outage_id").equals(object(event.get("detail")).get("outage_id"))))
-                throw new Failure(409, "Request identity already represents different outage evidence");
+                throw new Failure(409, "This request identity was used on the item page or by another record");
             fields.put("record_revision", prior == null ? ((Number) Service.record(db, "cmdb_ci", ci).get("revision")).intValue()
                     : object(prior.get("detail")).get("record_revision"));
             outage = ServiceOutages.save(db, ci, fields, now, false).get("outage_id").toString();

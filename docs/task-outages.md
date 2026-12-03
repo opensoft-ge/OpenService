@@ -72,4 +72,4 @@ Automated evidence: `TaskOutagesAcceptance` (journey and capacity, on SQLite and
 ./mvnw -B '-Dtest=WorkflowTest#taskOutages*,PostgresWorkflowTest#taskOutages*,BrowserTest#taskOutages*,MigrationsTest#taskOutages*' test
 ```
 
-`sh scripts/verify.sh` passed: 35 script tests and 2298 Java tests with 0 failures, errors or skips; repository JaCoCo line 26014/26014, branch 19997/19997, method 1978/1978. Touched files: `TaskOutages` 91/91 lines, 46/46 branches, 6/6 methods; `ServiceOutages` 12/12, 116/116, 10/10; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.
+`sh scripts/verify.sh` passed: 35 script tests and 2300 Java tests with 0 failures, errors or skips; repository JaCoCo line 26014/26014, branch 19997/19997, method 1978/1978. Touched files: `TaskOutages` 91/91 lines, 46/46 branches, 6/6 methods; `ServiceOutages` 12/12, 116/116, 10/10; `Service` 600/600, 318/318, 42/42; `Migrations` 586/586, 280/280, 3/3; `WebController` 3225/3225, 3139/3139, 46/46.

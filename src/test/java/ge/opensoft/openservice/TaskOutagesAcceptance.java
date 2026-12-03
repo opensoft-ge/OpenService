@@ -510,6 +510,32 @@ final class TaskOutagesAcceptance {
         }
     }
 
+    /** Round 5 F1: a request identity owned by another record is refused without claiming the evidence differs. */
+    static void qaRound5ForeignIdentityMessage(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Foreign identity item"),
+                first = TypedRelationshipsAcceptance.record(h, "incident", "Foreign identity first"),
+                second = TypedRelationshipsAcceptance.record(h, "incident", "Foreign identity second"),
+                summary = "Foreign identity " + id().substring(0, 8);
+        var body = create(ci, System.currentTimeMillis() - 300_000, summary);
+        try {
+            result(h.json("POST", api("incident", first), body, auth(AGENT)));
+            var other = h.json("POST", api("incident", second), body, auth(AGENT));
+            String otherBody = new String(other.body());
+            var different = new LinkedHashMap<>(body);
+            different.put("summary", summary + " changed");
+            var conflict = h.json("POST", api("incident", first), different, auth(AGENT));
+            String conflictBody = new String(conflict.body());
+            assertAll(
+                    () -> assertEquals(409, other.statusCode(), () -> "identical body on another incident: " + otherBody),
+                    () -> assertFalse(otherBody.contains("different outage evidence"), () -> "identical evidence reported as different: " + otherBody),
+                    () -> assertEquals(409, conflict.statusCode(), () -> "same request with different summary: " + conflictBody),
+                    () -> assertTrue(conflictBody.contains("different outage evidence"), () -> "different evidence message: " + conflictBody));
+        } finally {
+            cancelAll(h, ci);
+        }
+    }
+
     private static String heading(String page) {
         var match = java.util.regex.Pattern.compile("<h1>(.*?)</h1>", java.util.regex.Pattern.DOTALL).matcher(page);
         assertTrue(match.find(), page);

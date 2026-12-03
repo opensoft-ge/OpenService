@@ -299,6 +299,7 @@ abstract class WorkflowSupport {
     @Test void taskOutagesQaRound2HiddenSummaryHeading() throws Exception { TaskOutagesAcceptance.qaRound2HiddenSummaryHeading(this); }
     @Test void taskOutagesQaRound3ReplayAfterItemEdit() throws Exception { TaskOutagesAcceptance.qaRound3ReplayAfterItemEdit(this); }
     @Test void taskOutagesQaRound4RequestIdentityAcrossRecords() throws Exception { TaskOutagesAcceptance.qaRound4RequestIdentityAcrossRecords(this); }
+    @Test void taskOutagesQaRound5ForeignIdentityMessage() throws Exception { TaskOutagesAcceptance.qaRound5ForeignIdentityMessage(this); }
     @Test void serviceOfferingsUnpublishedParent() throws Exception { ServiceOfferingsAcceptance.unpublishedParent(this); }
     @Test void serviceOfferingsHiddenParentSummaries() throws Exception { ServiceOfferingsAcceptance.hiddenParentSummaries(this); }
     @Test void approvalDuties() throws Exception { ApprovalDutiesAcceptance.run(this); }
