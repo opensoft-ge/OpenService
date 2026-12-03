@@ -404,4 +404,47 @@ final class TaskOutagesAcceptance {
             cancelAll(h, ci);
         }
     }
+
+    /** Round 2 F1: replaying a create after its outage was cancelled and unlinked does not link the cancelled outage again. */
+    static void qaRound2ReplayCancelled(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String ci = TypedRelationshipsAcceptance.record(h, "cmdb_ci", "Replay check item"),
+                incident = TypedRelationshipsAcceptance.record(h, "incident", "Replay check");
+        var body = create(ci, System.currentTimeMillis() - 300_000, "Replay outage");
+        try {
+            String outage = objects(result(h.json("POST", api("incident", incident), body, auth(AGENT))).get("outages")).getFirst().get("outage_id").toString();
+            result(h.json("POST", ServiceOutagesAcceptance.api(ci), ServiceOutagesAcceptance.command(h, ci, outage, "cancel"), auth("admin")));
+            result(h.json("POST", api("incident", incident), map("operation", "unlink", "outage_id", outage), auth(AGENT)));
+            var replay = h.json("POST", api("incident", incident), body, auth(AGENT));
+            assertEquals(409, replay.statusCode(), () -> "replayed create: " + new String(replay.body()));
+            try (var db = h.store.open()) {
+                assertEquals(0, db.count("SELECT COUNT(*) FROM os_task_outage WHERE task_id=?", incident), "the cancelled outage is linked again");
+            }
+            assertEquals(1, events(h, incident, "outage.recorded"), "a second outage.recorded event was written");
+        } finally {
+            cancelAll(h, ci);
+        }
+    }
+
+    /** Round 2 F2: with the incident summary hidden, the outage page heading is the bare record number. */
+    static void qaRound2HiddenSummaryHeading(WorkflowSupport h) throws Exception {
+        h.account(AGENT, "agent");
+        String summary = "Heading check " + id().substring(0, 8);
+        String incident = TypedRelationshipsAcceptance.record(h, "incident", summary),
+                number = result(h.get("/api/now/table/incident/" + incident, auth("admin"))).get("number").toString();
+        assertEquals(number + ": " + summary, heading(html(h.get("/record/incident/" + incident + "/outages", auth(AGENT)))));
+        var original = restrict(h, "incident", "field_rules", map("short_description", map("type", "string", "read_roles", List.of("admin"))));
+        try {
+            assertEquals(number, heading(html(h.get("/record/incident/" + incident + "/outages", auth(AGENT)))));
+            assertEquals(number + ": " + summary, heading(html(h.get("/record/incident/" + incident + "/outages", auth("admin")))));
+        } finally {
+            ReferencePickerAcceptance.writeSchema(h, "incident", original);
+        }
+    }
+
+    private static String heading(String page) {
+        var match = java.util.regex.Pattern.compile("<h1>(.*?)</h1>", java.util.regex.Pattern.DOTALL).matcher(page);
+        assertTrue(match.find(), page);
+        return match.group(1);
+    }
 }

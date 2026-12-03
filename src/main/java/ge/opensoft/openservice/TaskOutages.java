@@ -84,12 +84,14 @@ final class TaskOutages {
                 Service.audit(db, item, actor(db), "outage.unlinked", map("outage_id", outage));
                 return page(db, table, id, Map.of(), now);
             }
-            var row = db.one("SELECT cancelled,record_id FROM os_ci_outage WHERE outage_id=?", outage);
+            var row = db.one("SELECT record_id FROM os_ci_outage WHERE outage_id=?", outage);
             if (row == null) throw new Failure(404, "Outage not found");
             Service.readRecord(db, "cmdb_ci", row.get("record_id").toString());
-            if (((Number) row.get("cancelled")).intValue() != 0) throw new Failure(409, "This outage entry is cancelled");
             action = "outage.linked";
         }
+        // A replayed create can resolve to an outage cancelled since, so both paths check.
+        if (db.count("SELECT COUNT(*) FROM os_ci_outage WHERE outage_id=? AND cancelled<>0", outage) > 0)
+            throw new Failure(409, "This outage entry is cancelled");
         if (db.one("SELECT outage_id FROM os_task_outage WHERE outage_id=? AND task_id=?", outage, id) == null) {
             require(db.count("SELECT COUNT(*) FROM os_task_outage WHERE task_id=?", id) < 50, "A record can link at most 50 outages");
             require(db.count("SELECT COUNT(*) FROM os_task_outage WHERE outage_id=?", outage) < 200, "An outage can link at most 200 records");
